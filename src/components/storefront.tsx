@@ -142,7 +142,7 @@ function Header() {
         <Link to="/collections/all" onClick={() => setMenuOpen(false)}>Necklaces &amp; pendants</Link>
         <Link to="/collections/all" onClick={() => setMenuOpen(false)}>Bracelets &amp; cuffs</Link>
         <Link to="/collections/all" onClick={() => setMenuOpen(false)}>Rings</Link>
-        <Link to="/#story" onClick={() => setMenuOpen(false)}>Our story</Link>
+        <Link to="/" hash="story" onClick={() => setMenuOpen(false)}>Our story</Link>
       </nav>
     </header>
   );

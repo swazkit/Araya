@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Feather } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductGrid, StorefrontFrame } from "@/components/storefront";
@@ -39,7 +39,7 @@ function Index() {
             <p className="hero-description">A little poetry for the everyday. Sculpted in recycled silver and 18-karat gold vermeil — made to become yours.</p>
             <div className="hero-actions">
               <Button asChild className="store-button"><Link to="/collections/all">Shop collection <ArrowRight /></Link></Button>
-              <Button asChild variant="outline" className="store-button store-button-light"><Link to="/products/solis-wave-ring">Discover the Solis Wave Ring</Link></Button>
+              <Button asChild variant="outline" className="store-button store-button-light"><Link to="/products/$slug" params={{ slug: "solis-wave-ring" }}>Discover the Solis Wave Ring</Link></Button>
             </div>
             <div className="hero-stats">
               <div className="hero-stat"><strong>925</strong><span>Recycled silver</span></div>
