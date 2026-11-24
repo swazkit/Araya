@@ -6,9 +6,9 @@
 - Verify direct page access and cart add, quantity, and remove interactions.
 - Run the routing checks, review preview diagnostics, and update the completion checklist.
 
-## Held until your choice
-- Do not connect real payments until the checkout provider is selected.
+## Checkout scope
+- Keep checkout frontend-only and do not connect a payment gateway.
 
 ## Technical details
 - Make a focused styling change only; keep the existing routes and shopping UI intact.
-- Do not add payment services, credentials, or backend behavior without your checkout choice.
+- Do not add payment services, credentials, or backend behavior.
