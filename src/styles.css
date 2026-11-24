@@ -2206,6 +2206,16 @@
     margin-bottom: 17px;
   }
 
+  .reviews-home .section-heading-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rating-line {
+    max-width: 100%;
+    white-space: normal;
+  }
+
   .section-title {
     font-size: 31px;
   }
