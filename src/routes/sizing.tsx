@@ -7,12 +7,31 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/sizing")({
   head: () => ({
     meta: [
-      { title: "Sizing & Fit Guide | ARAYA Fine Atelier" },
+      {
+        title: "Ring & Chain Sizing Chart & Fit Guide | ARAYA Fine Atelier",
+      },
       {
         name: "description",
         content:
-          "Find your ideal ring size and necklace length with our comprehensive atelier measurement charts.",
+          "Find your exact ring size and ideal necklace chain length with ARAYA's comprehensive sizing conversion charts (US, UK, Indian mm standards) and printable fit guide.",
       },
+      {
+        name: "keywords",
+        content:
+          "ring size chart India, necklace length guide, how to measure ring size, chain layering lengths, ARAYA sizing guide",
+      },
+      {
+        property: "og:title",
+        content: "Ring & Chain Sizing Chart & Fit Guide | ARAYA Fine Atelier",
+      },
+      {
+        property: "og:description",
+        content:
+          "Find your precise ring size and ideal necklace length with ARAYA's atelier conversion charts and measurement tips.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SizingPage,

@@ -6,12 +6,31 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/care")({
   head: () => ({
     meta: [
-      { title: "Jewellery Care Guide | ARAYA Fine Atelier" },
+      {
+        title: "Jewellery Care Guide | Clean 18K Vermeil & Recycled Silver | ARAYA",
+      },
       {
         name: "description",
         content:
-          "Preserve the golden warmth and mirror polish of your 18K vermeil and recycled 925 sterling silver heirlooms.",
+          "Preserve the brilliant lustre and golden warmth of your 18K gold vermeil and recycled 925 sterling silver jewellery. Official cleaning, storage, and maintenance guide by ARAYA Fine Atelier.",
       },
+      {
+        name: "keywords",
+        content:
+          "how to clean gold vermeil, care for sterling silver jewellery, tarnish prevention tips, demi-fine jewelry care, ARAYA care guide",
+      },
+      {
+        property: "og:title",
+        content: "Jewellery Care Guide | Clean 18K Vermeil & Recycled Silver | ARAYA",
+      },
+      {
+        property: "og:description",
+        content:
+          "Expert cleaning and maintenance tips to protect your 18K gold vermeil and recycled 925 sterling silver heirlooms.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CarePage,

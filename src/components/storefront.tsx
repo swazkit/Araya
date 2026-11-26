@@ -521,8 +521,9 @@ function Footer() {
             ARAYA
           </Link>
           <p>
-            Contemporary demi-fine jewellery crafted with certified recycled 925 sterling silver and
-            18-karat ethical gold vermeil. Modern heirlooms sculpted for daily poetry.
+            An independent demi-fine atelier creating modern heirloom jewellery. Each piece is
+            sculpted in certified recycled 925 sterling silver and plated in thick 18-karat gold
+            vermeil — hypoallergenic, nickel-free, and crafted for daily wear across India.
           </p>
           <span className="footer-certification">◎ Certified recycled &nbsp; ◉ 18K vermeil</span>
         </div>

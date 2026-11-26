@@ -14,12 +14,31 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/shipping")({
   head: () => ({
     meta: [
-      { title: "Shipping & Returns Policy | ARAYA Fine Atelier" },
+      {
+        title: "Insured Shipping & Hassle-Free Returns | ARAYA Fine Atelier",
+      },
       {
         name: "description",
         content:
-          "Read ARAYA's insured delivery timelines, complimentary shipping thresholds, and 14-day hassle-free exchange policy.",
+          "Enjoy complimentary insured pan-India delivery on orders over ₹2,500. Read ARAYA's express transit times, tamper-evident packaging standards, and 14-day exchange policy.",
       },
+      {
+        name: "keywords",
+        content:
+          "jewellery shipping India, insured fine jewelry delivery, 14-day jewelry exchange, complimentary shipping threshold, ARAYA delivery",
+      },
+      {
+        property: "og:title",
+        content: "Insured Shipping & Hassle-Free Returns | ARAYA Fine Atelier",
+      },
+      {
+        property: "og:description",
+        content:
+          "Complimentary insured pan-India delivery on orders over ₹2,500. Tamper-proof packaging and 14-day hassle-free exchanges.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ShippingPage,

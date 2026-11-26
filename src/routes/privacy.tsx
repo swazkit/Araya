@@ -4,10 +4,11 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy | ARAYA Fine Atelier" },
+      { title: "Privacy Policy & Client Data Protection | ARAYA Fine Atelier" },
       {
         name: "description",
-        content: "Privacy policy and client data protection commitments at ARAYA.",
+        content:
+          "Read ARAYA's comprehensive client privacy charter, data protection protocols, and secure acquisition standards.",
       },
     ],
   }),

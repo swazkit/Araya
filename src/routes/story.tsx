@@ -9,12 +9,31 @@ const packagingImage = "/images/heirloom-packaging.jpg";
 export const Route = createFileRoute("/story")({
   head: () => ({
     meta: [
-      { title: "Our Story & Craftsmanship | ARAYA Fine Atelier" },
+      {
+        title: "Our Story & Craftsmanship Philosophy | ARAYA Demi-Fine Atelier",
+      },
       {
         name: "description",
         content:
-          "Discover the founding vision, ethical philosophy, and metallurgical dedication behind ARAYA demi-fine jewellery.",
+          "Explore the story of ARAYA Fine Atelier. Learn how we craft ethical demi-fine jewellery with certified recycled 925 sterling silver and 2.5-micron 18K gold vermeil for timeless daily wear.",
       },
+      {
+        name: "keywords",
+        content:
+          "ARAYA story, demi-fine jewelry brand India, ethical jewelry atelier, recycled silver jewelry, 18k gold vermeil craft, artisan fine jewelry",
+      },
+      {
+        property: "og:title",
+        content: "Our Story & Craftsmanship Philosophy | ARAYA Demi-Fine Atelier",
+      },
+      {
+        property: "og:description",
+        content:
+          "Discover the story of ARAYA Fine Atelier: crafting ethical demi-fine heirlooms with recycled 925 sterling silver and 18-karat gold vermeil.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: StoryPage,

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="arayaGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7E7C4" />
+      <stop offset="30%" stop-color="#E5C378" />
+      <stop offset="70%" stop-color="#C5A059" />
+      <stop offset="100%" stop-color="#9E782F" />
+    </linearGradient>
+    <linearGradient id="arayaNoir" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1C18" />
+      <stop offset="50%" stop-color="#141310" />
+      <stop offset="100%" stop-color="#0B0A08" />
+    </linearGradient>
+    <filter id="subtleGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Luxury dark medallion background -->
+  <rect width="64" height="64" rx="14" fill="url(#arayaNoir)" />
+  
+  <!-- Atelier gold perimeter inlay -->
+  <rect x="2.5" y="2.5" width="59" height="59" rx="12" fill="none" stroke="url(#arayaGold)" stroke-width="1.2" stroke-opacity="0.75" />
+  
+  <!-- Architectural Atelier Monogram "A" -->
+  <path d="M 32 15 L 18 50 L 24 50 L 27.8 40 L 36.2 40 L 40 50 L 46 50 Z M 32 26 L 29.3 35.5 L 34.7 35.5 Z" fill="url(#arayaGold)" />
+  
+  <!-- Brilliant 4-point Diamond Star Facet -->
+  <path d="M 32 7 Q 32 11.5 36.5 11.5 Q 32 11.5 32 16 Q 32 11.5 27.5 11.5 Q 32 11.5 32 7 Z" fill="#FFFDF5" filter="url(#subtleGlow)" />
+  <circle cx="32" cy="11.5" r="1" fill="#FFFFFF" />
+</svg>

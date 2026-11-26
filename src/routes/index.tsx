@@ -9,20 +9,42 @@ const heroModel = { url: "/images/hero-model.jpg" };
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ARAYA | Heirlooms for the Modern Romantic" },
+      {
+        title:
+          "ARAYA Fine Atelier | Demi-Fine Jewellery, 18K Gold Vermeil & Recycled Silver Heirlooms",
+      },
       {
         name: "description",
         content:
-          "Explore demi-fine jewellery in recycled silver and ethical gold vermeil, sculpted for everyday rituals.",
+          "Shop handcrafted demi-fine jewellery in certified recycled 925 sterling silver and 18-karat ethical gold vermeil. Discover hypoallergenic statement rings, tarnish-resistant chain necklaces, fluid cuffs, and pierce-free ear cuffs. Complimentary insured shipping across India.",
       },
-      { property: "og:title", content: "ARAYA | Heirlooms for the Modern Romantic" },
+      {
+        name: "keywords",
+        content:
+          "demi-fine jewellery India, gold vermeil earrings, recycled sterling silver jewellery, hypoallergenic rings, pierce-free ear cuffs, luxury modern heirlooms atelier",
+      },
+      {
+        property: "og:title",
+        content:
+          "ARAYA Fine Atelier | Demi-Fine Jewellery, 18K Gold Vermeil & Recycled Silver Heirlooms",
+      },
       {
         property: "og:description",
         content:
-          "Explore demi-fine jewellery in recycled silver and ethical gold vermeil, sculpted for everyday rituals.",
+          "Handcrafted demi-fine jewellery in recycled 925 sterling silver and thick 18K gold vermeil. Modern heirlooms designed for everyday luxury.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:title",
+        content: "ARAYA Fine Atelier | Demi-Fine Jewellery & Modern Heirlooms",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Handcrafted demi-fine jewellery in recycled 925 silver and 18K gold vermeil. Modern heirlooms sculpted for daily elegance.",
+      },
     ],
   }),
   component: Index,
@@ -48,8 +70,8 @@ function Index() {
               Heirlooms for the <em>Modern Romantic.</em>
             </h1>
             <p className="hero-description">
-              A little poetry for the everyday. Sculpted in recycled silver and 18-karat gold
-              vermeil — made to become yours.
+              Handcrafted in certified recycled 925 sterling silver and thick 18-karat ethical gold
+              vermeil. Sculpted for sensitive skin, everyday rituals, and enduring modern elegance.
             </p>
             <div className="hero-actions">
               <Button asChild className="store-button">
@@ -156,8 +178,9 @@ function Index() {
             <em>Just Effortless Go.</em>
           </h2>
           <p>
-            Quietly expressive jewellery for every kind of ear. Our no-piercing pieces are shaped
-            for comfort and made to feel like they have always belonged.
+            Quietly expressive demi-fine jewellery engineered for unpierced lobes and cartilage. Our
+            hypoallergenic, pierce-free cuffs are precision-moulded for zero-pinch comfort and
+            effortless ear stacking.
           </p>
           <div className="feature-points">
             <div className="feature-point">
@@ -206,7 +229,10 @@ function Index() {
               I started ARAYA after rejecting the idea that precious things should be kept for
               special days. The most beautiful jewellery is the kind you reach for without thinking.
             </blockquote>
-            <cite>Ananya · Founder &amp; Creative Director</cite>
+            <cite>
+              Ananya · Founder &amp; Creative Director — Architecting conscious demi-fine jewellery
+              with high-purity recycled metals and lasting heirloom design.
+            </cite>
           </div>
         </div>
       </section>

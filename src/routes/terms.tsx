@@ -4,10 +4,11 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service | ARAYA Fine Atelier" },
+      { title: "Terms of Service & Purchasing Charter | ARAYA Fine Atelier" },
       {
         name: "description",
-        content: "Terms of service and purchasing conditions at ARAYA Fine Atelier.",
+        content:
+          "Official terms of service, bespoke order terms, and client agreement for acquisitions from ARAYA Fine Atelier.",
       },
     ],
   }),

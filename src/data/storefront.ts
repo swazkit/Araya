@@ -24,7 +24,8 @@ export const products: StoreProduct[] = [
     material: "18K Gold Vermeil",
     badge: "Signature",
     price: 2450,
-    description: "A sculptural signet with the quiet character of a found heirloom.",
+    description:
+      "A modern sculptural signet ring sculpted in certified recycled 925 sterling silver and plated with heavy 2.5-micron 18K gold vermeil. Features a tactile architectural face with smooth bevelled contours, engineered for comfortable everyday stacking and sensitive skin.",
     fit: "Sizes 5–8",
     rating: 4.9,
     reviewsCount: 142,
@@ -38,7 +39,8 @@ export const products: StoreProduct[] = [
     material: "925 Sterling Silver",
     badge: "Sculptural",
     price: 1850,
-    description: "An easy, fluid cuff shaped by the rhythm of a single line.",
+    description:
+      "An ergonomic open-silhouette cuff bracelet sculpted from high-purity recycled 925 sterling silver. Hand-finished with mirror-polished fluidity, this hypoallergenic silver cuff adjusts seamlessly to wrists for effortless daily luxury.",
     fit: "Comfort fit · adjustable",
     rating: 4.8,
     reviewsCount: 96,
@@ -52,7 +54,8 @@ export const products: StoreProduct[] = [
     material: "925 Sterling Silver",
     badge: "Classic",
     price: 1650,
-    description: "A close-to-the-skin chain with a supple, liquid finish.",
+    description:
+      "An ultra-flat herringbone liquid chain necklace crafted in recycled 925 sterling silver. Designed to lie flush against collarbones with a supple silk-like drape, making it an essential tarnish-resistant foundation piece for layering.",
     fit: "16 in · 18 in",
     rating: 4.9,
     reviewsCount: 118,
@@ -66,7 +69,8 @@ export const products: StoreProduct[] = [
     material: "18K Gold Vermeil",
     badge: "Bestseller",
     price: 1250,
-    description: "Softly irregular hoops with a little golden warmth.",
+    description:
+      "Artisanal molten gold hoop earrings hand-cast in recycled 925 sterling silver and finished in a radiant 18K gold vermeil coat. Lightweight, hollow-form construction guarantees all-day comfort without earlobe pulling.",
     fit: "Lightweight · pair",
     rating: 5.0,
     reviewsCount: 204,
@@ -80,7 +84,8 @@ export const products: StoreProduct[] = [
     material: "Solid 925 Silver",
     badge: "Pierce-free",
     price: 950,
-    description: "A tactile ear cuff that slips on without a piercing.",
+    description:
+      "A comfort-fit, no-piercing ribbed ear cuff crafted from solid recycled 925 sterling silver. Slips effortlessly over the ear cartilage with zero pinch or pressure, creating an instant stacked ear look.",
     fit: "No piercing needed",
     rating: 4.7,
     reviewsCount: 88,
@@ -94,7 +99,8 @@ export const products: StoreProduct[] = [
     material: "Cultured Freshwater Pearl",
     badge: "Unique gem",
     price: 2150,
-    description: "A one-of-a-kind freshwater pearl, softly suspended on a fine chain.",
+    description:
+      "An organically irregular genuine freshwater baroque pearl softly suspended from a delicate 18K gold vermeil box chain. Each lustrous natural pearl is hand-selected for unique iridescence and timeless atelier elegance.",
     fit: "Natural pearl silhouette",
     rating: 4.9,
     reviewsCount: 164,
@@ -108,7 +114,8 @@ export const products: StoreProduct[] = [
     material: "925 Sterling Silver",
     badge: "Everyday",
     price: 1100,
-    description: "A finely textured chain that catches the light from every angle.",
+    description:
+      "A classic diamond-cut rope chain necklace precision-crafted in solid recycled 925 sterling silver. Micro-faceted interlocking links catch ambient light from every angle, offering durable, waterproof daily wear.",
     fit: "Essential foundation layer",
     rating: 4.8,
     reviewsCount: 76,
@@ -122,7 +129,8 @@ export const products: StoreProduct[] = [
     material: "18K Gold Vermeil",
     badge: "Modern heirloom",
     price: 1350,
-    description: "Two polished curves meet in an understated sculptural band.",
+    description:
+      "An architectural double-contour crossover band ring hand-finished in 18K gold vermeil over recycled silver. Two intertwining minimalist curves create the illusion of a curated ring stack in one sleek, comfortable silhouette.",
     fit: "Sizes 6–8",
     rating: 4.8,
     reviewsCount: 92,
@@ -137,7 +145,7 @@ export const products: StoreProduct[] = [
     badge: "Featured piece",
     price: 2850,
     description:
-      "A sculptural, hand-finished wave in recycled 925 sterling silver, dipped in 2.5 microns of 18K gold vermeil.",
+      "ARAYA's signature heirloom statement piece: an undulating oceanic wave sculpted in recycled 925 sterling silver and dipped in a rich 2.5-micron 18K gold vermeil coating. Hypoallergenic, nickel-free, and sculpted for comfortable daily wear.",
     fit: "Sizes 5–9",
     rating: 4.9,
     reviewsCount: 128,
@@ -151,7 +159,8 @@ export const products: StoreProduct[] = [
     material: "18K Gold Vermeil",
     badge: "Delicate",
     price: 1750,
-    description: "A fine, fluid bracelet interwoven with polished gold links for everyday wear.",
+    description:
+      "A whisper-light delicate cable chain bracelet hand-finished in warm 18K gold vermeil. Includes an adjustable 1-inch extender and secure lobster clasp, ideal for minimalists and layered wristwear.",
     fit: "6.5 in with 1 in extender",
     rating: 4.9,
     reviewsCount: 65,

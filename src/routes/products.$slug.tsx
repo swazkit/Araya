@@ -10,18 +10,30 @@ const packaging = { url: "/images/heirloom-packaging.jpg" };
 export const Route = createFileRoute("/products/$slug")({
   head: ({ params }) => {
     const product = getProduct(params.slug);
-    const title = product ? `${product.name} | ARAYA` : "Fine Jewellery | ARAYA";
+    const title = product
+      ? `${product.name} | Demi-Fine Jewellery | ARAYA Fine Atelier`
+      : "Fine Jewellery Piece | ARAYA Fine Atelier";
     const description = product
-      ? `${product.description} Crafted in ${product.material}.`
+      ? `${product.description} Handcrafted in ${product.material}. Hypoallergenic, nickel-free, and covered by our one-year atelier guarantee.`
       : "Discover contemporary demi-fine jewellery from ARAYA Fine Atelier.";
+    const image = product?.image || "/images/hero-model.jpg";
+    const keywords = product
+      ? `${product.name}, ${product.category}, ${product.material}, demi-fine jewellery, ethical jewelry India, ARAYA`
+      : "demi-fine jewellery, 18k gold vermeil, recycled silver, ARAYA";
+
     return {
       meta: [
         { title },
         { name: "description", content: description },
+        { name: "keywords", content: keywords },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "product" },
+        { property: "og:image", content: image },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: image },
       ],
     };
   },

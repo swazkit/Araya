@@ -75,20 +75,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ARAYA Fine Atelier" },
+      { title: "ARAYA Fine Atelier | Demi-Fine Jewellery & Modern Heirlooms" },
       {
         name: "description",
-        content: "Contemporary demi-fine jewellery, crafted as modern heirlooms.",
+        content:
+          "Contemporary demi-fine jewellery handcrafted in certified recycled 925 sterling silver and thick 18-karat gold vermeil. Hypoallergenic, tarnish-resistant modern heirlooms designed for effortless everyday luxury.",
       },
-      { name: "author", content: "ARAYA" },
-      { property: "og:title", content: "ARAYA Fine Atelier" },
+      {
+        name: "keywords",
+        content:
+          "demi-fine jewellery India, 18k gold vermeil jewellery, recycled 925 sterling silver, sculptural rings, everyday fine jewellery, hypoallergenic jewellery, pierce-free ear cuffs, modern heirlooms atelier, sustainable artisan jewellery",
+      },
+      { name: "author", content: "ARAYA Fine Atelier" },
+      { name: "theme-color", content: "#0E0D0B" },
+      { property: "og:site_name", content: "ARAYA Fine Atelier" },
+      {
+        property: "og:title",
+        content: "ARAYA Fine Atelier | Demi-Fine Jewellery & Modern Heirlooms",
+      },
       {
         property: "og:description",
-        content: "Contemporary demi-fine jewellery, crafted as modern heirlooms.",
+        content:
+          "Contemporary demi-fine jewellery handcrafted in certified recycled 925 sterling silver and 18-karat gold vermeil. Modern heirlooms sculpted for daily elegance.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@ArayaAtelier" },
+      { name: "twitter:creator", content: "@ArayaAtelier" },
+      {
+        name: "twitter:title",
+        content: "ARAYA Fine Atelier | Demi-Fine Jewellery & Modern Heirlooms",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Contemporary demi-fine jewellery handcrafted in recycled 925 silver & 18K gold vermeil. Timeless heirlooms for everyday wear.",
+      },
+      { name: "twitter:image", content: "/images/hero-model.jpg" },
     ],
     links: [
       {
@@ -101,7 +125,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/favicon.svg" },
     ],
   }),
   shellComponent: RootShell,

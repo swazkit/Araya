@@ -6,12 +6,31 @@ import { StorefrontFrame } from "@/components/storefront";
 export const Route = createFileRoute("/guarantee")({
   head: () => ({
     meta: [
-      { title: "One-Year Authenticity Guarantee | ARAYA Fine Atelier" },
+      {
+        title: "365-Day Authenticity & Quality Guarantee | ARAYA Fine Atelier",
+      },
       {
         name: "description",
         content:
-          "Our 365-day warranty against tarnish, plating wear, and structural craftsmanship flaws.",
+          "Every ARAYA piece is backed by our comprehensive one-year atelier warranty covering tarnish resistance, 18K vermeil plating integrity, and structural craftsmanship defects.",
       },
+      {
+        name: "keywords",
+        content:
+          "jewellery warranty India, 365-day tarnish warranty, gold vermeil guarantee, certified 925 silver authenticity, ARAYA guarantee",
+      },
+      {
+        property: "og:title",
+        content: "365-Day Authenticity & Quality Guarantee | ARAYA Fine Atelier",
+      },
+      {
+        property: "og:description",
+        content:
+          "Comprehensive one-year atelier warranty covering tarnish, plating wear, and craftsmanship on all demi-fine pieces.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: GuaranteePage,

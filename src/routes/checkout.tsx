@@ -19,8 +19,19 @@ import { formatPrice } from "@/data/storefront";
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Secure Checkout | ARAYA Fine Atelier" },
-      { name: "description", content: "Complete your order of heirloom demi-fine jewellery." },
+      {
+        title: "Secure Checkout | Encrypted Payment | ARAYA Fine Atelier",
+      },
+      {
+        name: "description",
+        content:
+          "Complete your ARAYA demi-fine jewellery acquisition. 256-bit SSL encrypted checkout with UPI, cards, and net banking. Includes insured gift packaging and certificate of authenticity.",
+      },
+      { name: "robots", content: "noindex, follow" },
+      {
+        property: "og:title",
+        content: "Secure Checkout | ARAYA Fine Atelier",
+      },
     ],
   }),
   component: CheckoutPage,

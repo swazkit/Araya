@@ -36,19 +36,30 @@ export const Route = createFileRoute("/collections/all")({
   }),
   head: () => ({
     meta: [
-      { title: "All Collections | ARAYA Fine Atelier" },
+      {
+        title: "Shop All Demi-Fine Jewellery | Rings, Hoops, Chains & Cuffs | ARAYA",
+      },
       {
         name: "description",
         content:
-          "Shop ARAYA's demi-fine rings, earrings, necklaces, and sculptural cuffs in recycled silver and 18K gold vermeil.",
+          "Explore the complete ARAYA demi-fine jewellery catalogue. Handcrafted in certified recycled 925 sterling silver and thick 18-karat gold vermeil. Filter by category, metal purity, and price with complimentary pan-India insured delivery.",
       },
-      { property: "og:title", content: "All Collections | ARAYA Fine Atelier" },
+      {
+        name: "keywords",
+        content:
+          "demi-fine rings, 18k gold vermeil earrings, recycled silver chains, hypoallergenic cuffs, jewellery collections India, ARAYA atelier",
+      },
+      {
+        property: "og:title",
+        content: "Shop All Demi-Fine Jewellery | Rings, Hoops, Chains & Cuffs | ARAYA",
+      },
       {
         property: "og:description",
         content:
-          "Shop ARAYA's demi-fine rings, earrings, necklaces, and sculptural cuffs in recycled silver and 18K gold vermeil.",
+          "Handcrafted in certified recycled 925 sterling silver and 18K gold vermeil. Discover contemporary demi-fine jewellery from ARAYA.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
@@ -178,8 +189,9 @@ function CollectionPage() {
             <p className="eyebrow">Curated catalogue 2026 · {products.length} limited releases</p>
             <h1 className="page-title">All Collections</h1>
             <p className="page-description">
-              Thoughtfully sculpted in 925 recycled silver, 18K ethical gold vermeil, and genuine
-              baroque pearls.
+              Thoughtfully sculpted in certified 925 recycled silver, thick 18K ethical gold
+              vermeil, and hand-selected freshwater pearls. Hypoallergenic, tarnish-resistant, and
+              curated for effortless daily luxury.
             </p>
           </div>
           <div className="certification-note">

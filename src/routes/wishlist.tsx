@@ -7,12 +7,26 @@ import { formatPrice, products } from "@/data/storefront";
 export const Route = createFileRoute("/wishlist")({
   head: () => ({
     meta: [
-      { title: "Your Wishlist | ARAYA Fine Atelier" },
+      {
+        title: "Your Curated Wishlist | Saved Heirlooms | ARAYA Fine Atelier",
+      },
       {
         name: "description",
         content:
-          "View your saved demi-fine jewellery heirlooms in recycled silver and 18K gold vermeil.",
+          "Review and curate your favourite handcrafted demi-fine jewellery pieces. Saved 18K gold vermeil and recycled 925 sterling silver heirlooms ready for your atelier bag.",
       },
+      {
+        property: "og:title",
+        content: "Your Curated Wishlist | Saved Heirlooms | ARAYA Fine Atelier",
+      },
+      {
+        property: "og:description",
+        content:
+          "Review and curate your favourite handcrafted demi-fine jewellery pieces from ARAYA Fine Atelier.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/images/hero-model.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: WishlistPage,
