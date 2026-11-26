@@ -10,12 +10,66 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CareRouteImport } from './routes/care'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as GuaranteeRouteImport } from './routes/guarantee'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ShippingRouteImport } from './routes/shipping'
+import { Route as SizingRouteImport } from './routes/sizing'
+import { Route as StoryRouteImport } from './routes/story'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as CollectionsAllRouteImport } from './routes/collections.all'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareRoute = CareRouteImport.update({
+  id: '/care',
+  path: '/care',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuaranteeRoute = GuaranteeRouteImport.update({
+  id: '/guarantee',
+  path: '/guarantee',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShippingRoute = ShippingRouteImport.update({
+  id: '/shipping',
+  path: '/shipping',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SizingRoute = SizingRouteImport.update({
+  id: '/sizing',
+  path: '/sizing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoryRoute = StoryRouteImport.update({
+  id: '/story',
+  path: '/story',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WishlistRoute = WishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionsAllRoute = CollectionsAllRouteImport.update({
@@ -31,30 +85,103 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/care': typeof CareRoute
+  '/checkout': typeof CheckoutRoute
+  '/guarantee': typeof GuaranteeRoute
+  '/privacy': typeof PrivacyRoute
+  '/shipping': typeof ShippingRoute
+  '/sizing': typeof SizingRoute
+  '/story': typeof StoryRoute
+  '/terms': typeof TermsRoute
+  '/wishlist': typeof WishlistRoute
   '/collections/all': typeof CollectionsAllRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/care': typeof CareRoute
+  '/checkout': typeof CheckoutRoute
+  '/guarantee': typeof GuaranteeRoute
+  '/privacy': typeof PrivacyRoute
+  '/shipping': typeof ShippingRoute
+  '/sizing': typeof SizingRoute
+  '/story': typeof StoryRoute
+  '/terms': typeof TermsRoute
+  '/wishlist': typeof WishlistRoute
   '/collections/all': typeof CollectionsAllRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/care': typeof CareRoute
+  '/checkout': typeof CheckoutRoute
+  '/guarantee': typeof GuaranteeRoute
+  '/privacy': typeof PrivacyRoute
+  '/shipping': typeof ShippingRoute
+  '/sizing': typeof SizingRoute
+  '/story': typeof StoryRoute
+  '/terms': typeof TermsRoute
+  '/wishlist': typeof WishlistRoute
   '/collections/all': typeof CollectionsAllRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/collections/all' | '/products/$slug'
+  fullPaths:
+    | '/'
+    | '/care'
+    | '/checkout'
+    | '/guarantee'
+    | '/privacy'
+    | '/shipping'
+    | '/sizing'
+    | '/story'
+    | '/terms'
+    | '/wishlist'
+    | '/collections/all'
+    | '/products/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/collections/all' | '/products/$slug'
-  id: '__root__' | '/' | '/collections/all' | '/products/$slug'
+  to:
+    | '/'
+    | '/care'
+    | '/checkout'
+    | '/guarantee'
+    | '/privacy'
+    | '/shipping'
+    | '/sizing'
+    | '/story'
+    | '/terms'
+    | '/wishlist'
+    | '/collections/all'
+    | '/products/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/care'
+    | '/checkout'
+    | '/guarantee'
+    | '/privacy'
+    | '/shipping'
+    | '/sizing'
+    | '/story'
+    | '/terms'
+    | '/wishlist'
+    | '/collections/all'
+    | '/products/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CareRoute: typeof CareRoute
+  CheckoutRoute: typeof CheckoutRoute
+  GuaranteeRoute: typeof GuaranteeRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ShippingRoute: typeof ShippingRoute
+  SizingRoute: typeof SizingRoute
+  StoryRoute: typeof StoryRoute
+  TermsRoute: typeof TermsRoute
+  WishlistRoute: typeof WishlistRoute
   CollectionsAllRoute: typeof CollectionsAllRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
 }
@@ -66,6 +193,69 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/care': {
+      id: '/care'
+      path: '/care'
+      fullPath: '/care'
+      preLoaderRoute: typeof CareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guarantee': {
+      id: '/guarantee'
+      path: '/guarantee'
+      fullPath: '/guarantee'
+      preLoaderRoute: typeof GuaranteeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shipping': {
+      id: '/shipping'
+      path: '/shipping'
+      fullPath: '/shipping'
+      preLoaderRoute: typeof ShippingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sizing': {
+      id: '/sizing'
+      path: '/sizing'
+      fullPath: '/sizing'
+      preLoaderRoute: typeof SizingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/story': {
+      id: '/story'
+      path: '/story'
+      fullPath: '/story'
+      preLoaderRoute: typeof StoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wishlist': {
+      id: '/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collections/all': {
@@ -87,6 +277,15 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CareRoute: CareRoute,
+  CheckoutRoute: CheckoutRoute,
+  GuaranteeRoute: GuaranteeRoute,
+  PrivacyRoute: PrivacyRoute,
+  ShippingRoute: ShippingRoute,
+  SizingRoute: SizingRoute,
+  StoryRoute: StoryRoute,
+  TermsRoute: TermsRoute,
+  WishlistRoute: WishlistRoute,
   CollectionsAllRoute: CollectionsAllRoute,
   ProductsSlugRoute: ProductsSlugRoute,
 }

@@ -11,8 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { CartProvider } from "@/components/storefront";
+import { CartProvider, WishlistProvider } from "@/components/storefront";
 
 function NotFoundComponent() {
   return (
@@ -39,9 +38,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -80,13 +76,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "ARAYA Fine Atelier" },
-      { name: "description", content: "Contemporary demi-fine jewellery, crafted as modern heirlooms." },
+      {
+        name: "description",
+        content: "Contemporary demi-fine jewellery, crafted as modern heirlooms.",
+      },
       { name: "author", content: "ARAYA" },
       { property: "og:title", content: "ARAYA Fine Atelier" },
-      { property: "og:description", content: "Contemporary demi-fine jewellery, crafted as modern heirlooms." },
+      {
+        property: "og:description",
+        content: "Contemporary demi-fine jewellery, crafted as modern heirlooms.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: "@ArayaAtelier" },
     ],
     links: [
       {
@@ -127,10 +129,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </CartProvider>
+      <WishlistProvider>
+        <CartProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </CartProvider>
+      </WishlistProvider>
     </QueryClientProvider>
   );
 }

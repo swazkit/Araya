@@ -1,24 +1,34 @@
-# Design Match Studio
+# ARAYA Fine Atelier
 
-Check the website design and create this website exactly the same, the website should look just the same as the refferences added and the first image is of the homepage/landing page, keep the colors design aesthetics, fonts and UI components as close to the original as possible
+A modern storefront for demi-fine jewellery in recycled 925 sterling silver and 18-karat gold vermeil.
 
-This project was built with [Lovable](https://lovable.dev).
+## Features
 
-## Build with Lovable
+- **Storefront & Catalog**: Browse everyday rings, pierce-free cuffs, necklaces, earrings, and pendants.
+- **Product Details**: Dynamic product views with size selection, material stamps, and related pieces.
+- **Bag & Checkout Drawer**: Interactive cart state management with real-time totals and complimentary shipping calculation.
+- **Full Responsive UI**: Mobile navigation drawer, category sliders, and tailored typography.
+- **TanStack Start & Router**: Fast server-side rendered application powered by Vite and Nitro.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/1ea1e0fe-3b18-4139-a181-9b86aaee080f).
+## Tech Stack
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- [TanStack Start](https://tanstack.com/start)
+- [TanStack Router](https://tanstack.com/router)
+- [Tailwind CSS v4](https://tailwindcss.com/)
+- [Radix UI](https://www.radix-ui.com/)
+- [Lucide Icons](https://lucide.dev/)
+- [Vite](https://vite.dev/)
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+```sh
+npm install
+npm run dev
+```
+
+## Build
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm run build
+npm run preview
 ```
