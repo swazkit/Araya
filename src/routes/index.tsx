@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Feather } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProductGrid, StorefrontFrame } from "@/components/storefront";
-import { products } from "@/data/storefront";
+import { ProductGrid, StorefrontFrame, useStorefrontMode } from "@/components/storefront";
+import { formatPrice, products as localProducts } from "@/data/storefront";
 
 const heroModel = { url: "/images/hero-model.jpg" };
 
@@ -51,14 +51,40 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const featured = products.slice(0, 4);
+  const { catalogProducts } = useStorefrontMode();
+  const displayProducts = catalogProducts.length > 0 ? catalogProducts : localProducts;
+  const featured = displayProducts.slice(0, 4);
+
+  const heroFeatured =
+    displayProducts.find((item) => item.slug === "solis-wave-ring") ??
+    displayProducts[0] ??
+    localProducts[8];
+
+  const findCategoryImage = (category: string, fallbackIndex: number) =>
+    displayProducts.find((item) => item.category === category)?.image ??
+    localProducts[fallbackIndex]?.image;
+
   const categoryItems = [
-    { name: "Everyday rings", category: "Rings", image: products[0]?.image },
-    { name: "Pierce-free cuffs", category: "Earrings", image: products[4]?.image },
-    { name: "Necklaces & pendants", category: "Necklaces", image: products[2]?.image },
-    { name: "Gold & silver hoops", category: "Earrings", image: products[3]?.image },
-    { name: "Sculptural cuffs", category: "Cuffs", image: products[1]?.image },
+    { name: "Everyday rings", category: "Rings", image: findCategoryImage("Rings", 0) },
+    {
+      name: "Pierce-free cuffs",
+      category: "Earrings",
+      image:
+        displayProducts.find((item) => item.slug.includes("cuff") && item.category === "Earrings")
+          ?.image ?? localProducts[4]?.image,
+    },
+    {
+      name: "Necklaces & pendants",
+      category: "Necklaces",
+      image: findCategoryImage("Necklaces", 2),
+    },
+    { name: "Gold & silver hoops", category: "Earrings", image: findCategoryImage("Earrings", 3) },
+    { name: "Sculptural cuffs", category: "Cuffs", image: findCategoryImage("Cuffs", 1) },
   ];
+
+  const featureCuffImage =
+    displayProducts.find((item) => item.slug.includes("ear-cuff"))?.image ??
+    localProducts[4]?.image;
 
   return (
     <StorefrontFrame>
@@ -79,11 +105,13 @@ function Index() {
                   Shop collection <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="store-button store-button-light">
-                <Link to="/products/$slug" params={{ slug: "solis-wave-ring" }}>
-                  Discover the Solis Wave Ring
-                </Link>
-              </Button>
+              {heroFeatured && (
+                <Button asChild variant="outline" className="store-button store-button-light">
+                  <Link to="/products/$slug" params={{ slug: heroFeatured.slug }}>
+                    Discover {heroFeatured.name}
+                  </Link>
+                </Button>
+              )}
             </div>
             <div className="hero-stats">
               <div className="hero-stat">
@@ -102,13 +130,17 @@ function Index() {
           </div>
           <figure className="hero-visual">
             <img src={heroModel.url} alt="ARAYA gold jewellery, worn close to the heart" />
-            <figcaption className="hero-product-note">
-              <div>
-                <span>Featured piece</span>
-                <strong>The Solis Wave Ring</strong>
-              </div>
-              <span className="hero-product-price">₹2,850</span>
-            </figcaption>
+            {heroFeatured && (
+              <figcaption className="hero-product-note">
+                <div>
+                  <span>Featured piece</span>
+                  <strong>{heroFeatured.name}</strong>
+                </div>
+                <span className="hero-product-price">
+                  {formatPrice(heroFeatured.price, heroFeatured.currencyCode)}
+                </span>
+              </figcaption>
+            )}
           </figure>
         </div>
       </section>
@@ -165,7 +197,7 @@ function Index() {
         <div className="section-wrap">
           <img
             className="feature-photo"
-            src={products[4]?.image}
+            src={featureCuffImage}
             alt="Sculptural, pierce-free silver ear cuff"
             loading="lazy"
           />

@@ -8,10 +8,19 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { CartProvider, WishlistProvider } from "@/components/storefront";
+import {
+  CartProvider,
+  StorefrontModeProvider,
+  WishlistProvider,
+} from "@/components/storefront";
+import { products as localProducts } from "@/data/storefront";
+import {
+  getCatalogProductsServerFn,
+  getShopifyStatusServerFn,
+} from "@/lib/shopify/server";
 
 function NotFoundComponent() {
   return (
@@ -71,6 +80,41 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async ({ context }) => {
+    const [status, catalog] = await Promise.all([
+      context.queryClient
+        .ensureQueryData({
+          queryKey: ["shopify", "status"],
+          queryFn: () => getShopifyStatusServerFn(),
+          staleTime: 60_000,
+        })
+        .catch(() => ({
+          configured: false,
+          mode: "local" as const,
+          apiVersion: "2026-10",
+          currencyCode: "INR",
+          countryCode: "IN",
+          storeDomain: "",
+          shopName: null as string | null,
+        })),
+      context.queryClient
+        .ensureQueryData({
+          queryKey: ["shopify", "catalog"],
+          queryFn: () => getCatalogProductsServerFn(),
+          staleTime: 60_000,
+        })
+        .catch(() => ({
+          products: localProducts,
+          source: "local" as const,
+          currencyCode: "INR",
+        })),
+    ]);
+
+    return {
+      status,
+      catalog,
+    };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -152,15 +196,28 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { status, catalog } = Route.useLoaderData();
+  const isShopifyMode = status.configured || catalog.source === "shopify";
+  const currencyCode = catalog.currencyCode || status.currencyCode || "INR";
 
   return (
     <QueryClientProvider client={queryClient}>
-      <WishlistProvider>
-        <CartProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </CartProvider>
-      </WishlistProvider>
+      <StorefrontModeProvider
+        value={{
+          isShopifyMode,
+          currencyCode,
+          catalogProducts: catalog.products,
+          storeDomain: status.storeDomain,
+          shopName: status.shopName,
+        }}
+      >
+        <WishlistProvider>
+          <CartProvider useShopify={isShopifyMode} defaultCurrency={currencyCode}>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </CartProvider>
+        </WishlistProvider>
+      </StorefrontModeProvider>
     </QueryClientProvider>
   );
 }

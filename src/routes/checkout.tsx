@@ -3,7 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   CheckCircle2,
-  CreditCard,
+  ExternalLink,
+  Loader2,
   Lock,
   Package,
   ShieldCheck,
@@ -38,9 +39,19 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function CheckoutPage() {
-  const { lines, subtotal, clearCart } = useCart();
+  const {
+    lines,
+    subtotal,
+    currencyCode,
+    checkoutUrl,
+    discountCodes,
+    isShopifyMode,
+    isSyncing,
+    applyDiscountCode,
+    clearCart,
+  } = useCart();
 
-  // Form State
+  // Form State (used in local preview mode before Shopify is connected)
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -62,23 +73,38 @@ function CheckoutPage() {
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount: number } | null>(null);
   const [promoError, setPromoError] = useState("");
+  const [applyingPromo, setApplyingPromo] = useState(false);
 
-  // Order Complete state
+  // Order Complete state (local preview mode)
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [orderId, setOrderId] = useState("");
 
-  // Shipping calculation
+  // Shipping calculation (preview mode)
   const standardShippingCost = subtotal >= 2500 ? 0 : 150;
   const shippingCost = shippingMethod === "express" ? 250 : standardShippingCost;
 
-  // Discount calculation
+  // Discount calculation (preview mode)
   const discountAmount = appliedPromo ? appliedPromo.discount : 0;
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingCost);
 
-  const applyPromo = (e: FormEvent) => {
-    e.preventDefault();
+  const applyPromo = async (e?: FormEvent) => {
+    if (e) e.preventDefault();
     setPromoError("");
     const clean = promoCode.trim().toUpperCase();
+    if (!clean) return;
+
+    if (isShopifyMode && checkoutUrl) {
+      setApplyingPromo(true);
+      const res = await applyDiscountCode(clean);
+      setApplyingPromo(false);
+      if (!res.ok) {
+        setPromoError(res.error ?? "This discount code could not be applied.");
+      } else {
+        setPromoCode("");
+      }
+      return;
+    }
+
     if (clean === "ARAYA10") {
       const discount = Math.round(subtotal * 0.1);
       setAppliedPromo({ code: "ARAYA10", discount });
@@ -192,6 +218,162 @@ function CheckoutPage() {
     );
   }
 
+  // ======================== LIVE SHOPIFY CHECKOUT HANDOFF ========================
+  if (isShopifyMode && checkoutUrl) {
+    return (
+      <StorefrontFrame>
+        <div className="section-wrap py-8 max-w-5xl mx-auto">
+          <nav className="detail-crumbs mb-6">
+            <Link to="/">Home</Link>
+            <span>
+              <Link to="/collections/all">Catalog</Link>
+            </span>
+            <span>Checkout</span>
+          </nav>
+
+          <h1 className="font-display text-3xl font-semibold text-foreground mb-2">
+            Review &amp; Secure Checkout
+          </h1>
+          <p className="text-sm text-muted-foreground mb-8">
+            Complete your shipping address, UPI / card / netbanking payment, and GST invoice
+            securely on Shopify&rsquo;s encrypted checkout page.
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 bg-card border border-border/70 rounded-lg p-6 shadow-xs space-y-5">
+              <h2 className="font-display text-xl font-medium text-foreground pb-3 border-b border-border/50">
+                Your Bag ({lines.reduce((acc, l) => acc + l.quantity, 0)})
+              </h2>
+              <div className="space-y-4">
+                {lines.map((line) => (
+                  <div
+                    key={line.key}
+                    className="flex items-center gap-4 pb-4 border-b border-border/40 last:border-0 last:pb-0"
+                  >
+                    <img
+                      src={line.product.image}
+                      alt={line.product.name}
+                      className="h-18 w-18 object-cover rounded border border-border/40 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to="/products/$slug"
+                        params={{ slug: line.product.slug }}
+                        className="font-medium text-foreground hover:underline truncate block"
+                      >
+                        {line.product.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {line.size} · Qty {line.quantity}
+                      </p>
+                    </div>
+                    <span className="font-medium text-foreground shrink-0">
+                      {formatPrice(
+                        line.product.price * line.quantity,
+                        line.product.currencyCode ?? currencyCode,
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="bg-card border border-border/70 rounded-lg p-6 shadow-xs sticky top-28 space-y-6">
+                <h2 className="font-display text-xl font-medium text-foreground pb-3 border-b border-border/50">
+                  Order Summary
+                </h2>
+
+                <form onSubmit={applyPromo} className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Shopify discount code"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value)}
+                      className="text-xs uppercase"
+                    />
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={applyingPromo || isSyncing}
+                      className="shrink-0 text-xs px-3"
+                    >
+                      {applyingPromo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Apply"}
+                    </Button>
+                  </div>
+                  {discountCodes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {discountCodes.map((dc) => (
+                        <span
+                          key={dc.code}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs ${
+                            dc.applicable
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-destructive/10 text-destructive border border-destructive/20"
+                          }`}
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          {dc.code} {dc.applicable ? "applied" : "(not applicable)"}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {promoError && <p className="text-xs text-destructive">{promoError}</p>}
+                </form>
+
+                <div className="space-y-2 pt-3 border-t border-border/50 text-sm">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(subtotal, currencyCode)}</span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Shipping &amp; Taxes</span>
+                    <span>Calculated at next step</span>
+                  </div>
+                  <div className="flex justify-between text-foreground font-semibold text-base pt-2 border-t border-border/50">
+                    <span>Estimated Total</span>
+                    <span>{formatPrice(subtotal, currencyCode)}</span>
+                  </div>
+                </div>
+
+                <Button
+                  asChild
+                  className="w-full store-button py-6 text-base"
+                  disabled={isSyncing}
+                >
+                  <a href={checkoutUrl}>
+                    <Lock className="mr-2 h-4 w-4" /> Proceed to Shopify Checkout{" "}
+                    <ExternalLink className="ml-2 h-4 w-4" />
+                  </a>
+                </Button>
+
+                <div className="pt-4 border-t border-border/40 grid grid-cols-2 gap-3 text-[11px] text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+                    <span>365-Day Guarantee</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Package className="h-4 w-4 text-primary shrink-0" />
+                    <span>Heirloom Gift Box</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Truck className="h-4 w-4 text-primary shrink-0" />
+                    <span>Insured Transit</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Lock className="h-4 w-4 text-primary shrink-0" />
+                    <span>Shopify Encrypted</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </StorefrontFrame>
+    );
+  }
+
+  // ======================== PREVIEW CHECKOUT (BEFORE SHOPIFY IS CONNECTED) ========================
   return (
     <StorefrontFrame>
       <div className="section-wrap py-8">
@@ -203,9 +385,13 @@ function CheckoutPage() {
           <span>Checkout</span>
         </nav>
 
-        <h1 className="font-display text-3xl font-semibold text-foreground mb-8">
+        <h1 className="font-display text-3xl font-semibold text-foreground mb-2">
           Checkout &amp; Delivery
         </h1>
+        <p className="text-xs text-muted-foreground mb-8">
+          Preview checkout mode — once Shopify credentials are added to <code>.env</code>, this
+          automatically redirects shoppers to your live encrypted Shopify checkout.
+        </p>
 
         <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Left Column: Checkout Inputs */}
@@ -560,7 +746,7 @@ function CheckoutPage() {
               <div className="space-y-3.5 max-h-72 overflow-y-auto pr-1">
                 {lines.map((line) => (
                   <div
-                    key={`${line.product.slug}-${line.size}`}
+                    key={line.key}
                     className="flex items-center gap-3 text-sm pb-3 border-b border-border/30 last:border-0 last:pb-0"
                   >
                     <img
@@ -575,7 +761,10 @@ function CheckoutPage() {
                       </p>
                     </div>
                     <span className="font-medium text-foreground shrink-0">
-                      {formatPrice(line.product.price * line.quantity)}
+                      {formatPrice(
+                        line.product.price * line.quantity,
+                        line.product.currencyCode ?? currencyCode,
+                      )}
                     </span>
                   </div>
                 ))}
@@ -592,7 +781,7 @@ function CheckoutPage() {
                   />
                   <Button
                     type="button"
-                    onClick={applyPromo}
+                    onClick={() => void applyPromo()}
                     variant="outline"
                     className="shrink-0 text-xs px-3"
                   >
@@ -602,7 +791,7 @@ function CheckoutPage() {
                 {appliedPromo && (
                   <p className="text-xs text-emerald-700 mt-1.5 flex items-center gap-1">
                     <Sparkles className="h-3 w-3" /> Code &lsquo;{appliedPromo.code}&rsquo; applied
-                    (-{formatPrice(appliedPromo.discount)})
+                    (-{formatPrice(appliedPromo.discount, currencyCode)})
                   </p>
                 )}
                 {promoError && <p className="text-xs text-destructive mt-1.5">{promoError}</p>}
@@ -612,12 +801,12 @@ function CheckoutPage() {
               <div className="space-y-2 pt-3 border-t border-border/50 text-sm">
                 <div className="flex justify-between text-muted-foreground">
                   <span>Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span>{formatPrice(subtotal, currencyCode)}</span>
                 </div>
                 {appliedPromo && (
                   <div className="flex justify-between text-emerald-700">
                     <span>Discount</span>
-                    <span>-{formatPrice(appliedPromo.discount)}</span>
+                    <span>-{formatPrice(appliedPromo.discount, currencyCode)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground">
@@ -626,13 +815,14 @@ function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-foreground font-semibold text-base pt-2 border-t border-border/50">
                   <span>Total Amount</span>
-                  <span>{formatPrice(totalAmount)}</span>
+                  <span>{formatPrice(totalAmount, currencyCode)}</span>
                 </div>
               </div>
 
               {/* Submit Button */}
               <Button type="submit" className="w-full store-button py-6 text-base">
-                <Lock className="mr-2 h-4 w-4" /> Place Order · {formatPrice(totalAmount)}
+                <Lock className="mr-2 h-4 w-4" /> Place Order ·{" "}
+                {formatPrice(totalAmount, currencyCode)}
               </Button>
 
               {/* Trust Badges */}

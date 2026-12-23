@@ -1,21 +1,55 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Heart, Minus, Plus, Truck } from "lucide-react";
+import { ArrowRight, Heart, Minus, Plus, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProductGrid, StorefrontFrame, useCart, useWishlist } from "@/components/storefront";
-import { formatPrice, getProduct, products } from "@/data/storefront";
+import {
+  ProductGrid,
+  StorefrontFrame,
+  useCart,
+  useStorefrontMode,
+  useWishlist,
+} from "@/components/storefront";
+import {
+  formatPrice,
+  getProduct,
+  products as localProducts,
+  type ProductVariant,
+  type StoreProduct,
+} from "@/data/storefront";
+import { getProductByHandleServerFn } from "@/lib/shopify/server";
 
 const packaging = { url: "/images/heirloom-packaging.jpg" };
 
 export const Route = createFileRoute("/products/$slug")({
-  head: ({ params }) => {
-    const product = getProduct(params.slug);
-    const title = product
-      ? `${product.name} | Demi-Fine Jewellery | ARAYA Fine Atelier`
-      : "Fine Jewellery Piece | ARAYA Fine Atelier";
-    const description = product
-      ? `${product.description} Handcrafted in ${product.material}. Hypoallergenic, nickel-free, and covered by our one-year atelier guarantee.`
-      : "Discover contemporary demi-fine jewellery from ARAYA Fine Atelier.";
+  loader: async ({ params, context }) => {
+    try {
+      return await context.queryClient.ensureQueryData({
+        queryKey: ["shopify", "product", params.slug],
+        queryFn: () => getProductByHandleServerFn({ data: params.slug }),
+        staleTime: 60_000,
+      });
+    } catch {
+      const product = getProduct(params.slug, localProducts);
+      return {
+        product,
+        related: localProducts.filter((item) => item.slug !== params.slug).slice(0, 3),
+        source: "local" as const,
+        currencyCode: "INR",
+      };
+    }
+  },
+  head: ({ params, loaderData }) => {
+    const product = loaderData?.product ?? getProduct(params.slug);
+    const title = product?.seo?.title
+      ? product.seo.title
+      : product
+        ? `${product.name} | Demi-Fine Jewellery | ARAYA Fine Atelier`
+        : "Fine Jewellery Piece | ARAYA Fine Atelier";
+    const description = product?.seo?.description
+      ? product.seo.description
+      : product
+        ? `${product.description} Handcrafted in ${product.material}. Hypoallergenic, nickel-free, and covered by our one-year atelier guarantee.`
+        : "Discover contemporary demi-fine jewellery from ARAYA Fine Atelier.";
     const image = product?.image || "/images/hero-model.jpg";
     const keywords = product
       ? `${product.name}, ${product.category}, ${product.material}, demi-fine jewellery, ethical jewelry India, ARAYA`
@@ -42,7 +76,10 @@ export const Route = createFileRoute("/products/$slug")({
 
 function ProductPage() {
   const { slug } = Route.useParams();
-  const product = getProduct(slug);
+  const loaderData = Route.useLoaderData();
+  const { catalogProducts } = useStorefrontMode();
+  const product = loaderData?.product ?? getProduct(slug, catalogProducts);
+
   if (!product) {
     return (
       <StorefrontFrame>
@@ -58,31 +95,113 @@ function ProductPage() {
       </StorefrontFrame>
     );
   }
-  return <ProductDetail product={product} />;
+
+  const related =
+    loaderData?.related && loaderData.related.length > 0
+      ? loaderData.related
+      : catalogProducts.filter((item) => item.slug !== product.slug).slice(0, 3);
+
+  return <ProductDetail key={product.slug} product={product} related={related} />;
 }
 
-function ProductDetail({ product }: { product: NonNullable<ReturnType<typeof getProduct>> }) {
+function resolveSelectedVariant(
+  product: StoreProduct,
+  selectedOptions: Record<string, string>,
+): ProductVariant | undefined {
+  const variants = product.variants;
+  if (!variants || variants.length === 0) return undefined;
+
+  const exact = variants.find((variant) =>
+    variant.selectedOptions.every((opt) => selectedOptions[opt.name] === opt.value),
+  );
+  return exact ?? variants.find((v) => v.availableForSale) ?? variants[0];
+}
+
+function ProductDetail({
+  product,
+  related,
+}: {
+  product: StoreProduct;
+  related: StoreProduct[];
+}) {
   const { addToBag } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const isFavorite = isWishlisted(product.slug);
+
+  const hasShopifyVariants = Boolean(product.variants && product.variants.length > 0);
+  const shopifyOptions = useMemo(() => product.options ?? [], [product.options]);
+
+  const initialOptions = useMemo(() => {
+    const map: Record<string, string> = {};
+    const firstAvailable =
+      product.variants?.find((v) => v.availableForSale) ?? product.variants?.[0];
+    if (firstAvailable) {
+      for (const opt of firstAvailable.selectedOptions) {
+        map[opt.name] = opt.value;
+      }
+    } else {
+      for (const opt of shopifyOptions) {
+        if (opt.values[0]) map[opt.name] = opt.values[0];
+      }
+    }
+    return map;
+  }, [product.variants, shopifyOptions]);
+
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(initialOptions);
   const [selectedSize, setSelectedSize] = useState("7");
   const [quantity, setQuantity] = useState(1);
-  const related = products.filter((item) => item.slug !== product.slug).slice(0, 3);
+
+  const activeVariant = useMemo(
+    () => (hasShopifyVariants ? resolveSelectedVariant(product, selectedOptions) : undefined),
+    [hasShopifyVariants, product, selectedOptions],
+  );
+
+  const thumbnails = useMemo(() => {
+    if (product.images && product.images.length > 0) {
+      return product.images.map((img) => img.url).slice(0, 6);
+    }
+    return [product.image, ...related.map((item) => item.image)].slice(0, 4);
+  }, [product.images, product.image, related]);
+
+  const [selectedImage, setSelectedImage] = useState(product.image);
+
+  useEffect(() => {
+    if (activeVariant?.image) {
+      setSelectedImage(activeVariant.image);
+    }
+  }, [activeVariant?.image]);
+
   const isRing = product.category === "Rings";
-  const sizes = isRing
+  const fallbackSizes = isRing
     ? ["5", "6", "7", "8", "9"]
     : product.category === "Necklaces"
       ? ["16 in", "18 in"]
       : [];
-  const [selectedImage, setSelectedImage] = useState(product.image);
-  const thumbnails = [product.image, ...related.map((item) => item.image)].slice(0, 4);
+
+  const displayPrice = activeVariant?.price ?? product.price;
+  const compareAtPrice = activeVariant?.compareAtPrice ?? product.compareAtPrice;
+  const isAvailable = activeVariant ? activeVariant.availableForSale : product.inStock !== false;
+  const currencyCode = product.currencyCode ?? "INR";
+
+  const ratingValue = product.rating ?? 4.9;
+  const reviewCountValue = product.reviewsCount ?? 128;
+
+  const selectedLabel = hasShopifyVariants
+    ? activeVariant && activeVariant.title !== "Default Title"
+      ? activeVariant.title
+      : "One size"
+    : isRing
+      ? `Size ${selectedSize}`
+      : fallbackSizes.length > 0
+        ? selectedSize
+        : "One size";
+
   const addSelectedToBag = () => {
-    for (let index = 0; index < quantity; index += 1) {
-      addToBag(
-        product,
-        isRing ? `Size ${selectedSize}` : sizes.length > 0 ? selectedSize : "One size",
-      );
-    }
+    if (!isAvailable) return;
+    const optionsPayload = activeVariant?.id
+      ? { variantId: activeVariant.id, quantity }
+      : { quantity };
+    addToBag(product, selectedLabel, optionsPayload);
   };
 
   return (
@@ -118,64 +237,152 @@ function ProductDetail({ product }: { product: NonNullable<ReturnType<typeof get
           </div>
 
           <div className="product-detail-info">
-            <p className="product-overline">{product.badge} · Ready to ship from atelier vault</p>
+            <p className="product-overline">
+              {product.badge} · {isAvailable ? "Ready to ship from atelier vault" : "Currently sold out"}
+            </p>
             <h1 className="detail-title">{product.name}</h1>
             <p className="detail-description">{product.description}</p>
             <div className="detail-price-row">
-              <span className="detail-price">{formatPrice(product.price)}</span>
+              <span className="detail-price">
+                {formatPrice(displayPrice, currencyCode)}
+                {compareAtPrice && compareAtPrice > displayPrice && (
+                  <span className="ml-2 text-base font-normal text-muted-foreground line-through">
+                    {formatPrice(compareAtPrice, currencyCode)}
+                  </span>
+                )}
+              </span>
               <div className="rating-compact">
-                ★★★★★ <span>4.9 · 128 reviews</span>
+                ★★★★★ <span>{ratingValue} · {reviewCountValue} reviews</span>
               </div>
             </div>
 
-            <div className="detail-options">
-              <div className="option-heading">
-                <span>Finish &amp; metal</span>
-                <strong>{product.material}</strong>
-              </div>
-              <div className="metal-options">
-                <Button variant="outline" className="metal-option is-selected">
-                  <span className="metal-swatch" />
-                  18K Gold Vermeil
-                </Button>
-                <Button variant="outline" className="metal-option">
-                  <span className="metal-swatch silver" />
-                  Solid 925 Silver
-                </Button>
-              </div>
-            </div>
+            {hasShopifyVariants && shopifyOptions.length > 0 ? (
+              shopifyOptions.map((option) => {
+                const isMetalOption = /^(finish|metal|material|plating|color|colour)$/i.test(
+                  option.name.trim(),
+                );
+                const isSizeOption = /^(size|length)$/i.test(option.name.trim());
+                const selectedVal = selectedOptions[option.name] ?? option.values[0];
 
-            {sizes.length > 0 && (
-              <div className="detail-options">
-                <div className="option-heading">
-                  <span>{isRing ? "Ring size (US)" : "Chain length"}</span>
-                  <Link to="/sizing" className="underline underline-offset-2 hover:text-foreground">
-                    Find your size
-                  </Link>
-                </div>
-                <div
-                  className="size-options"
-                  role="group"
-                  aria-label={isRing ? "Choose ring size" : "Choose chain length"}
-                >
-                  {sizes.map((size) => (
-                    <Button
-                      key={size}
-                      variant="outline"
-                      className={`size-option${selectedSize === size ? " is-selected" : ""}`}
-                      onClick={() => setSelectedSize(size)}
-                      aria-pressed={selectedSize === size}
+                return (
+                  <div className="detail-options" key={option.name}>
+                    <div className="option-heading">
+                      <span>{option.name}</span>
+                      {isSizeOption ? (
+                        <Link
+                          to="/sizing"
+                          className="underline underline-offset-2 hover:text-foreground"
+                        >
+                          Find your size
+                        </Link>
+                      ) : (
+                        <strong>{selectedVal}</strong>
+                      )}
+                    </div>
+                    <div
+                      className={isMetalOption ? "metal-options" : "size-options"}
+                      role="group"
+                      aria-label={`Choose ${option.name}`}
                     >
-                      {size}
+                      {option.values.map((val) => {
+                        const active = selectedVal === val;
+                        if (isMetalOption) {
+                          const isSilver = /silver|925|rhodium/i.test(val);
+                          return (
+                            <Button
+                              key={val}
+                              type="button"
+                              variant="outline"
+                              className={`metal-option${active ? " is-selected" : ""}`}
+                              onClick={() =>
+                                setSelectedOptions((prev) => ({ ...prev, [option.name]: val }))
+                              }
+                              aria-pressed={active}
+                            >
+                              <span className={`metal-swatch${isSilver ? " silver" : ""}`} />
+                              {val}
+                            </Button>
+                          );
+                        }
+                        return (
+                          <Button
+                            key={val}
+                            type="button"
+                            variant="outline"
+                            className={`size-option${active ? " is-selected" : ""}`}
+                            onClick={() =>
+                              setSelectedOptions((prev) => ({ ...prev, [option.name]: val }))
+                            }
+                            aria-pressed={active}
+                          >
+                            {val}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    {isSizeOption && isRing && (
+                      <p className="size-help">
+                        Between sizes? We recommend choosing the next size up.
+                      </p>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <>
+                <div className="detail-options">
+                  <div className="option-heading">
+                    <span>Finish &amp; metal</span>
+                    <strong>{product.material}</strong>
+                  </div>
+                  <div className="metal-options">
+                    <Button variant="outline" className="metal-option is-selected">
+                      <span className="metal-swatch" />
+                      18K Gold Vermeil
                     </Button>
-                  ))}
+                    <Button variant="outline" className="metal-option">
+                      <span className="metal-swatch silver" />
+                      Solid 925 Silver
+                    </Button>
+                  </div>
                 </div>
-                <p className="size-help">
-                  {isRing
-                    ? "Between sizes? We recommend choosing the next size up."
-                    : "An easy everyday length, designed for layering."}
-                </p>
-              </div>
+
+                {fallbackSizes.length > 0 && (
+                  <div className="detail-options">
+                    <div className="option-heading">
+                      <span>{isRing ? "Ring size (US)" : "Chain length"}</span>
+                      <Link
+                        to="/sizing"
+                        className="underline underline-offset-2 hover:text-foreground"
+                      >
+                        Find your size
+                      </Link>
+                    </div>
+                    <div
+                      className="size-options"
+                      role="group"
+                      aria-label={isRing ? "Choose ring size" : "Choose chain length"}
+                    >
+                      {fallbackSizes.map((size) => (
+                        <Button
+                          key={size}
+                          variant="outline"
+                          className={`size-option${selectedSize === size ? " is-selected" : ""}`}
+                          onClick={() => setSelectedSize(size)}
+                          aria-pressed={selectedSize === size}
+                        >
+                          {size}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="size-help">
+                      {isRing
+                        ? "Between sizes? We recommend choosing the next size up."
+                        : "An easy everyday length, designed for layering."}
+                    </p>
+                  </div>
+                )}
+              </>
             )}
 
             <div className="detail-buy-row">
@@ -200,8 +407,15 @@ function ProductDetail({ product }: { product: NonNullable<ReturnType<typeof get
                   <Plus />
                 </Button>
               </div>
-              <Button className="store-button detail-buy-button" onClick={addSelectedToBag}>
-                Add to bag · {formatPrice(product.price * quantity)} <ArrowRight />
+              <Button
+                className="store-button detail-buy-button"
+                disabled={!isAvailable}
+                onClick={addSelectedToBag}
+              >
+                {isAvailable
+                  ? `Add to bag · ${formatPrice(displayPrice * quantity, currencyCode)}`
+                  : "Currently sold out"}{" "}
+                {isAvailable && <ArrowRight />}
               </Button>
               <Button
                 variant="outline"
@@ -311,9 +525,9 @@ function ProductDetail({ product }: { product: NonNullable<ReturnType<typeof get
           <div>
             <p className="eyebrow">Verified experience</p>
             <div className="review-score">
-              4.9 <span>★★★★★</span>
+              {ratingValue} <span>★★★★★</span>
             </div>
-            <p className="results-count">Based on 128 documented reviews</p>
+            <p className="results-count">Based on {reviewCountValue} documented reviews</p>
           </div>
           <div className="rating-bars">
             <RatingBar stars="5 stars" width="88%" count="113" />

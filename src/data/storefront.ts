@@ -1,18 +1,59 @@
 export type ProductCategory = "Earrings" | "Necklaces" | "Cuffs" | "Rings" | "Bracelets";
 
+export type ProductSelectedOption = {
+  name: string;
+  value: string;
+};
+
+export type ProductOption = {
+  name: string;
+  values: string[];
+};
+
+export type ProductImage = {
+  url: string;
+  altText: string;
+};
+
+export type ProductVariant = {
+  id: string;
+  title: string;
+  price: number;
+  compareAtPrice?: number;
+  availableForSale: boolean;
+  quantityAvailable?: number;
+  sku?: string;
+  selectedOptions: ProductSelectedOption[];
+  image?: string;
+};
+
 export type StoreProduct = {
   slug: string;
   name: string;
   category: ProductCategory;
   image: string;
+  images?: ProductImage[];
   material: string;
   badge: string;
   price: number;
+  compareAtPrice?: number;
+  currencyCode?: string;
   description: string;
+  descriptionHtml?: string;
   fit: string;
   rating?: number;
   reviewsCount?: number;
   inStock?: boolean;
+  tags?: string[];
+  vendor?: string;
+  shopifyId?: string;
+  defaultVariantId?: string;
+  options?: ProductOption[];
+  variants?: ProductVariant[];
+  seo?: {
+    title?: string;
+    description?: string;
+  };
 };
 
 export const products: StoreProduct[] = [
@@ -183,16 +224,33 @@ export const materials: string[] = [
   "Cultured Freshwater Pearl",
 ];
 
-export function formatPrice(price: number) {
-  return new Intl.NumberFormat("en-IN", {
+export function formatPrice(price: number, currencyCode = "INR") {
+  const locale = currencyCode === "INR" ? "en-IN" : "en-US";
+  const hasDecimals = currencyCode !== "INR" && !Number.isInteger(price);
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
+    currency: currencyCode,
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
   }).format(price);
 }
 
-export function getProduct(slug: string) {
-  return products.find((product) => product.slug === slug);
+export function getProduct(slug: string, catalog: StoreProduct[] = products) {
+  return catalog.find((product) => product.slug === slug);
+}
+
+/**
+ * Returns the unique list of available materials from a product list,
+ * falling back to the curated atelier list when empty.
+ */
+export function getAvailableMaterials(catalog: StoreProduct[]): string[] {
+  const set = new Set<string>();
+  for (const item of catalog) {
+    if (item.material && item.material.trim().length > 0) {
+      set.add(item.material.trim());
+    }
+  }
+  return set.size > 0 ? Array.from(set) : materials;
 }
 
 export type SortOption =

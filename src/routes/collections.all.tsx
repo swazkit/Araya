@@ -3,13 +3,11 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, Filter, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { StorefrontFrame, ProductGrid } from "@/components/storefront";
+import { StorefrontFrame, ProductGrid, useStorefrontMode } from "@/components/storefront";
 import {
   categories,
   filterAndSortProducts,
-  materials,
-  products,
-  type FilterOptions,
+  getAvailableMaterials,
   type ProductCategory,
   type SortOption,
 } from "@/data/storefront";
@@ -18,22 +16,30 @@ const packaging = { url: "/images/heirloom-packaging.jpg" };
 
 type PriceRange = "all" | "under-1500" | "1500-2500" | "above-2500";
 
+const validPriceRanges = new Set<string>(["all", "under-1500", "1500-2500", "above-2500"]);
+
 type CollectionSearchParams = {
-  q?: string;
-  category?: string;
-  sort?: string;
-  material?: string;
-  priceRange?: PriceRange;
+  q?: string | undefined;
+  category?: string | undefined;
+  sort?: string | undefined;
+  material?: string | undefined;
+  priceRange?: PriceRange | undefined;
 };
 
 export const Route = createFileRoute("/collections/all")({
-  validateSearch: (search: Record<string, unknown>): CollectionSearchParams => ({
-    q: typeof search.q === "string" ? search.q : "",
-    category: typeof search.category === "string" ? search.category : "All",
-    sort: typeof search.sort === "string" ? search.sort : "featured",
-    material: typeof search.material === "string" ? search.material : "All",
-    priceRange: typeof search.priceRange === "string" ? search.priceRange : "all",
-  }),
+  validateSearch: (search: Record<string, unknown>): CollectionSearchParams => {
+    const rawPriceRange = search["priceRange"];
+    return {
+      q: typeof search["q"] === "string" ? search["q"] : "",
+      category: typeof search["category"] === "string" ? search["category"] : "All",
+      sort: typeof search["sort"] === "string" ? search["sort"] : "featured",
+      material: typeof search["material"] === "string" ? search["material"] : "All",
+      priceRange:
+        typeof rawPriceRange === "string" && validPriceRanges.has(rawPriceRange)
+          ? (rawPriceRange as PriceRange)
+          : "all",
+    };
+  },
   head: () => ({
     meta: [
       {
@@ -69,6 +75,8 @@ export const Route = createFileRoute("/collections/all")({
 function CollectionPage() {
   const searchParams = Route.useSearch();
   const navigate = useNavigate();
+  const { catalogProducts: products, isShopifyMode } = useStorefrontMode();
+  const materials = useMemo(() => getAvailableMaterials(products), [products]);
 
   // Internal state initialized from URL search params
   const [query, setQuery] = useState(searchParams.q || "");
@@ -428,6 +436,18 @@ function CollectionPage() {
         <section className="collection-grid-wrap" aria-label="Collection products">
           {filteredProducts.length > 0 ? (
             <ProductGrid items={filteredProducts} />
+          ) : isShopifyMode && products.length === 0 ? (
+            <div className="text-center py-16 px-4 bg-card border border-border/50 rounded-lg my-8">
+              <Search className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
+              <h3 className="font-display text-2xl font-medium text-foreground">
+                Your Shopify store is connected
+              </h3>
+              <p className="text-muted-foreground text-sm mt-1 max-w-md mx-auto">
+                No active products are published to the Headless sales channel yet. Add or import{" "}
+                <code>shopify/products-import.csv</code> in Shopify Admin and publish your pieces to
+                see them appear here automatically.
+              </p>
+            </div>
           ) : (
             <div className="text-center py-16 px-4 bg-card border border-border/50 rounded-lg my-8">
               <Search className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />

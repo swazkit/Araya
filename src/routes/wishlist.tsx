@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Heart, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StorefrontFrame, useCart, useWishlist } from "@/components/storefront";
-import { formatPrice, products } from "@/data/storefront";
+import { StorefrontFrame, useCart, useStorefrontMode, useWishlist } from "@/components/storefront";
+import { formatPrice } from "@/data/storefront";
 
 export const Route = createFileRoute("/wishlist")({
   head: () => ({
@@ -35,14 +35,26 @@ export const Route = createFileRoute("/wishlist")({
 function WishlistPage() {
   const { wishlist, removeFromWishlist } = useWishlist();
   const { addToBag } = useCart();
+  const { catalogProducts } = useStorefrontMode();
+
+  // Keep wishlisted items synced with live Shopify price / stock / variantId
+  const syncedWishlist = wishlist.map(
+    (saved) => catalogProducts.find((live) => live.slug === saved.slug) ?? saved,
+  );
 
   const handleAddAllToBag = () => {
-    wishlist.forEach((item) => {
-      addToBag(item, item.category === "Rings" ? "Size 7" : "One size");
+    syncedWishlist.forEach((item) => {
+      addToBag(
+        item,
+        item.category === "Rings" ? "Size 7" : "One size",
+        item.defaultVariantId
+          ? { variantId: item.defaultVariantId, openDrawer: true }
+          : undefined,
+      );
     });
   };
 
-  const recommendations = products.slice(0, 3);
+  const recommendations = catalogProducts.slice(0, 3);
 
   return (
     <StorefrontFrame>
@@ -82,7 +94,7 @@ function WishlistPage() {
           </div>
         ) : (
           <div className="product-grid my-8">
-            {wishlist.map((product) => (
+            {syncedWishlist.map((product) => (
               <article className="product-card" key={product.slug}>
                 <div className="product-visual">
                   <Link
@@ -108,7 +120,7 @@ function WishlistPage() {
                   <div className="product-meta">
                     <span>{product.material}</span>
                     <span>
-                      <i /> In stock
+                      <i /> {product.inStock === false ? "Sold out" : "In stock"}
                     </span>
                   </div>
                   <h3>
@@ -116,18 +128,28 @@ function WishlistPage() {
                       {product.name}
                     </Link>
                   </h3>
-                  <p className="product-price">{formatPrice(product.price)}</p>
+                  <p className="product-price">
+                    {formatPrice(product.price, product.currencyCode)}
+                  </p>
                   <div className="product-fit">
                     <span>{product.fit}</span>
                   </div>
                   <div className="flex gap-2 mt-2">
                     <Button
                       className="store-button flex-1"
+                      disabled={product.inStock === false}
                       onClick={() =>
-                        addToBag(product, product.category === "Rings" ? "Size 7" : "One size")
+                        addToBag(
+                          product,
+                          product.category === "Rings" ? "Size 7" : "One size",
+                          product.defaultVariantId
+                            ? { variantId: product.defaultVariantId }
+                            : undefined,
+                        )
                       }
                     >
-                      <ShoppingBag className="mr-1.5 h-4 w-4" /> Add to bag
+                      <ShoppingBag className="mr-1.5 h-4 w-4" />{" "}
+                      {product.inStock === false ? "Sold out" : "Add to bag"}
                     </Button>
                     <Button
                       variant="outline"
@@ -178,7 +200,7 @@ function WishlistPage() {
                       {item.name}
                     </Link>
                   </h3>
-                  <p className="product-price">{formatPrice(item.price)}</p>
+                  <p className="product-price">{formatPrice(item.price, item.currencyCode)}</p>
                 </div>
               </article>
             ))}

@@ -4,14 +4,18 @@ import {
   useContext,
   useMemo,
   useEffect,
+  useCallback,
+  useRef,
   type FormEvent,
   type ReactNode,
 } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  AlertCircle,
   ArrowRight,
-  Check,
+  ExternalLink,
   Heart,
+  Loader2,
   Menu,
   Minus,
   Plus,
@@ -30,97 +34,433 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatPrice, products, type StoreProduct } from "@/data/storefront";
+import { formatPrice, products as localProducts, type StoreProduct } from "@/data/storefront";
+import {
+  addLinesToShopifyCart,
+  applyShopifyDiscountCodes,
+  clearCartId,
+  createShopifyCart,
+  fetchSearchProducts,
+  fetchShopifyCart,
+  formatVariantLabel,
+  getStoredCartId,
+  isShopifyClientConfigured,
+  mapShopifyCartLineToProduct,
+  removeShopifyCartLines,
+  updateShopifyCartLines,
+  type ShopifyCart,
+  type ShopifyDiscountCode,
+} from "@/lib/shopify";
 
 export const complimentaryShippingThreshold = 2500;
 
+// ======================== SHOPIFY STATUS CONTEXT ========================
+
+type StorefrontModeContextValue = {
+  isShopifyMode: boolean;
+  currencyCode: string;
+  catalogProducts: StoreProduct[];
+  storeDomain: string;
+  shopName: string | null;
+};
+
+const StorefrontModeContext = createContext<StorefrontModeContextValue>({
+  isShopifyMode: false,
+  currencyCode: "INR",
+  catalogProducts: localProducts,
+  storeDomain: "",
+  shopName: null,
+});
+
+export function StorefrontModeProvider({
+  children,
+  value,
+}: {
+  children: ReactNode;
+  value: StorefrontModeContextValue;
+}) {
+  return (
+    <StorefrontModeContext.Provider value={value}>{children}</StorefrontModeContext.Provider>
+  );
+}
+
+export function useStorefrontMode() {
+  return useContext(StorefrontModeContext);
+}
+
 // ======================== CART CONTEXT ========================
 
-type CartLine = {
+export type CartLine = {
+  key: string;
+  lineId?: string;
+  variantId?: string;
   product: StoreProduct;
   size: string;
   quantity: number;
+};
+
+export type AddToBagOptions = {
+  variantId?: string;
+  quantity?: number;
+  openDrawer?: boolean;
 };
 
 type CartContextValue = {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  currencyCode: string;
+  checkoutUrl: string | null;
+  discountCodes: ShopifyDiscountCode[];
+  isShopifyMode: boolean;
+  isSyncing: boolean;
+  cartError: string | null;
   bagOpen: boolean;
-  addToBag: (product: StoreProduct, size?: string) => void;
+  addToBag: (product: StoreProduct, size?: string, options?: AddToBagOptions) => void;
   openBag: () => void;
   closeBag: () => void;
   changeQuantity: (key: string, delta: number) => void;
   removeLine: (key: string) => void;
   clearCart: () => void;
+  applyDiscountCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
+  clearCartError: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+function mapShopifyCartToLines(cart: ShopifyCart): CartLine[] {
+  return cart.lines.nodes.map((line) => {
+    const product = mapShopifyCartLineToProduct(line);
+    const size = formatVariantLabel(line);
+    return {
+      key: line.id,
+      lineId: line.id,
+      variantId: line.merchandise.id,
+      product,
+      size,
+      quantity: line.quantity,
+    };
+  });
+}
+
+function getLegacyLineKey(product: StoreProduct, size: string) {
+  return `${product.slug}-${size}`;
+}
+
+export function CartProvider({
+  children,
+  useShopify: useShopifyProp,
+  defaultCurrency = "INR",
+}: {
+  children: ReactNode;
+  useShopify?: boolean;
+  defaultCurrency?: string;
+}) {
+  const clientShopifyReady = isShopifyClientConfigured();
+  const isShopifyMode = useShopifyProp ?? clientShopifyReady;
+
   const [lines, setLines] = useState<CartLine[]>(() => {
+    if (isShopifyMode) return [];
     if (typeof window !== "undefined") {
       try {
         const stored = localStorage.getItem("araya_cart");
-        if (stored) return JSON.parse(stored);
+        if (stored) {
+          const parsed = JSON.parse(stored) as Array<{
+            key?: string;
+            product: StoreProduct;
+            size: string;
+            quantity: number;
+          }>;
+          return parsed.map((entry) => ({
+            key: entry.key ?? getLegacyLineKey(entry.product, entry.size),
+            product: entry.product,
+            size: entry.size,
+            quantity: entry.quantity,
+          }));
+        }
       } catch {
         // Fallback to empty cart
       }
     }
     return [];
   });
+
   const [bagOpen, setBagOpen] = useState(false);
+  const [cartId, setCartId] = useState<string | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [discountCodes, setDiscountCodes] = useState<ShopifyDiscountCode[]>([]);
+  const [currencyCode, setCurrencyCode] = useState<string>(defaultCurrency);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
+  const [shopifySubtotal, setShopifySubtotal] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("araya_cart", JSON.stringify(lines));
-      } catch {
-        // Ignore write error
-      }
+  const cartIdRef = useRef<string | null>(null);
+  cartIdRef.current = cartId;
+
+  const applyShopifyCartState = useCallback((cart: ShopifyCart | null) => {
+    if (!cart) {
+      setCartId(null);
+      setCheckoutUrl(null);
+      setDiscountCodes([]);
+      setLines([]);
+      setShopifySubtotal(null);
+      return;
     }
-  }, [lines]);
+    setCartId(cart.id);
+    setCheckoutUrl(cart.checkoutUrl);
+    setDiscountCodes(cart.discountCodes ?? []);
+    setLines(mapShopifyCartToLines(cart));
+    const parsedSub = Number.parseFloat(cart.cost.subtotalAmount.amount);
+    setShopifySubtotal(Number.isFinite(parsedSub) ? parsedSub : null);
+    if (cart.cost.subtotalAmount.currencyCode) {
+      setCurrencyCode(cart.cost.subtotalAmount.currencyCode);
+    }
+  }, []);
 
-  const value = useMemo<CartContextValue>(() => {
-    const addToBag = (product: StoreProduct, size = "One size") => {
+  // Hydrate existing Shopify cart from localStorage on mount
+  useEffect(() => {
+    if (!isShopifyMode || typeof window === "undefined") return;
+    if (!clientShopifyReady) return;
+
+    const existingId = getStoredCartId();
+    if (!existingId) return;
+
+    let cancelled = false;
+    setIsSyncing(true);
+    fetchShopifyCart(existingId)
+      .then((cart) => {
+        if (!cancelled) {
+          applyShopifyCartState(cart);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearCartId();
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsSyncing(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isShopifyMode, clientShopifyReady, applyShopifyCartState]);
+
+  // Persist local cart only in non-Shopify mode
+  useEffect(() => {
+    if (isShopifyMode || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("araya_cart", JSON.stringify(lines));
+    } catch {
+      // Ignore write error
+    }
+  }, [lines, isShopifyMode]);
+
+  const addToBag = useCallback(
+    (product: StoreProduct, size = "One size", options?: AddToBagOptions) => {
+      const quantity = Math.max(1, options?.quantity ?? 1);
+      const shouldOpen = options?.openDrawer ?? true;
+      const resolvedVariantId = options?.variantId ?? product.defaultVariantId;
+      setCartError(null);
+
+      // Shopify Cart API path when connected via public Storefront token
+      if (isShopifyMode && clientShopifyReady && resolvedVariantId) {
+        if (shouldOpen) setBagOpen(true);
+        setIsSyncing(true);
+
+        const execute = async () => {
+          const activeId = cartIdRef.current ?? getStoredCartId();
+          const lineInput = [{ merchandiseId: resolvedVariantId, quantity }];
+
+          const result = activeId
+            ? await addLinesToShopifyCart(activeId, lineInput)
+            : await createShopifyCart(lineInput);
+
+          // Recover automatically if the stored cart expired or was already checked out
+          if (!result.cart && activeId) {
+            clearCartId();
+            const fresh = await createShopifyCart(lineInput);
+            if (fresh.userErrors.length > 0) {
+              setCartError(fresh.userErrors.map((e) => e.message).join(" "));
+            }
+            applyShopifyCartState(fresh.cart);
+            return;
+          }
+
+          if (result.userErrors.length > 0) {
+            setCartError(result.userErrors.map((e) => e.message).join(" "));
+          }
+          if (result.cart) {
+            applyShopifyCartState(result.cart);
+          }
+        };
+
+        execute()
+          .catch((err) => {
+            setCartError(
+              err instanceof Error
+                ? err.message
+                : "Could not update your Shopify bag. Please try again.",
+            );
+          })
+          .finally(() => {
+            setIsSyncing(false);
+          });
+        return;
+      }
+
+      // Local fallback path (used before Shopify is configured & in unit tests)
+      const key = getLegacyLineKey(product, size);
       setLines((current) => {
-        const existing = current.find(
-          (line) => line.product.slug === product.slug && line.size === size,
-        );
+        const existing = current.find((line) => line.key === key);
         if (existing) {
           return current.map((line) =>
-            line === existing ? { ...line, quantity: line.quantity + 1 } : line,
+            line.key === key ? { ...line, quantity: line.quantity + quantity } : line,
           );
         }
-        return [...current, { product, size, quantity: 1 }];
+        const nextLine: CartLine = { key, product, size, quantity };
+        if (resolvedVariantId) {
+          nextLine.variantId = resolvedVariantId;
+        }
+        return [...current, nextLine];
       });
-      setBagOpen(true);
-    };
+      if (shouldOpen) setBagOpen(true);
+    },
+    [isShopifyMode, clientShopifyReady, applyShopifyCartState],
+  );
 
-    const changeQuantity = (key: string, delta: number) => {
+  const changeQuantity = useCallback(
+    (key: string, delta: number) => {
+      setCartError(null);
+
+      if (isShopifyMode && clientShopifyReady && cartIdRef.current) {
+        const target = lines.find((line) => line.key === key);
+        if (!target?.lineId) return;
+        const nextQty = target.quantity + delta;
+        const activeId = cartIdRef.current;
+
+        setIsSyncing(true);
+        const promise =
+          nextQty <= 0
+            ? removeShopifyCartLines(activeId, [target.lineId])
+            : updateShopifyCartLines(activeId, [{ id: target.lineId, quantity: nextQty }]);
+
+        promise
+          .then((result) => {
+            if (result.userErrors.length > 0) {
+              setCartError(result.userErrors.map((e) => e.message).join(" "));
+            }
+            if (result.cart) applyShopifyCartState(result.cart);
+          })
+          .catch((err) => {
+            setCartError(err instanceof Error ? err.message : "Could not update quantity.");
+          })
+          .finally(() => setIsSyncing(false));
+        return;
+      }
+
       setLines((current) =>
         current
-          .map((line) =>
-            `${line.product.slug}-${line.size}` === key
-              ? { ...line, quantity: line.quantity + delta }
-              : line,
-          )
+          .map((line) => (line.key === key ? { ...line, quantity: line.quantity + delta } : line))
           .filter((line) => line.quantity > 0),
       );
-    };
+    },
+    [isShopifyMode, clientShopifyReady, lines, applyShopifyCartState],
+  );
 
-    const removeLine = (key: string) => {
-      setLines((current) => current.filter((line) => `${line.product.slug}-${line.size}` !== key));
-    };
+  const removeLine = useCallback(
+    (key: string) => {
+      setCartError(null);
 
-    const clearCart = () => {
-      setLines([]);
-    };
+      if (isShopifyMode && clientShopifyReady && cartIdRef.current) {
+        const target = lines.find((line) => line.key === key);
+        if (!target?.lineId) return;
+        setIsSyncing(true);
+        removeShopifyCartLines(cartIdRef.current, [target.lineId])
+          .then((result) => {
+            if (result.userErrors.length > 0) {
+              setCartError(result.userErrors.map((e) => e.message).join(" "));
+            }
+            if (result.cart) applyShopifyCartState(result.cart);
+          })
+          .catch((err) => {
+            setCartError(err instanceof Error ? err.message : "Could not remove item.");
+          })
+          .finally(() => setIsSyncing(false));
+        return;
+      }
 
+      setLines((current) => current.filter((line) => line.key !== key));
+    },
+    [isShopifyMode, clientShopifyReady, lines, applyShopifyCartState],
+  );
+
+  const clearCart = useCallback(() => {
+    setCartError(null);
+    if (isShopifyMode && clientShopifyReady) {
+      clearCartId();
+      applyShopifyCartState(null);
+      return;
+    }
+    setLines([]);
+  }, [isShopifyMode, clientShopifyReady, applyShopifyCartState]);
+
+  const applyDiscountCode = useCallback(
+    async (rawCode: string): Promise<{ ok: boolean; error?: string }> => {
+      const code = rawCode.trim().toUpperCase();
+      if (!code) return { ok: false, error: "Enter a discount code." };
+
+      if (!isShopifyMode || !clientShopifyReady || !cartIdRef.current) {
+        return { ok: false, error: "Connect Shopify to validate live discount codes." };
+      }
+
+      setIsSyncing(true);
+      setCartError(null);
+      try {
+        const result = await applyShopifyDiscountCodes(cartIdRef.current, [code]);
+        if (result.userErrors.length > 0) {
+          const msg = result.userErrors.map((e) => e.message).join(" ");
+          setCartError(msg);
+          return { ok: false, error: msg };
+        }
+        if (result.cart) {
+          applyShopifyCartState(result.cart);
+          const matched = result.cart.discountCodes.find(
+            (dc) => dc.code.toUpperCase() === code,
+          );
+          if (matched && !matched.applicable) {
+            return { ok: false, error: `Code '${code}' is not applicable to this cart.` };
+          }
+          return { ok: true };
+        }
+        return { ok: false, error: "Could not apply discount code." };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to apply discount code.";
+        setCartError(msg);
+        return { ok: false, error: msg };
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [isShopifyMode, clientShopifyReady, applyShopifyCartState],
+  );
+
+  const value = useMemo<CartContextValue>(() => {
+    const computedSubtotal = lines.reduce(
+      (sum, line) => sum + line.product.price * line.quantity,
+      0,
+    );
     return {
       lines,
       count: lines.reduce((sum, line) => sum + line.quantity, 0),
-      subtotal: lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0),
+      subtotal: shopifySubtotal ?? computedSubtotal,
+      currencyCode,
+      checkoutUrl,
+      discountCodes,
+      isShopifyMode,
+      isSyncing,
+      cartError,
       bagOpen,
       addToBag,
       openBag: () => setBagOpen(true),
@@ -128,8 +468,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
       changeQuantity,
       removeLine,
       clearCart,
+      applyDiscountCode,
+      clearCartError: () => setCartError(null),
     };
-  }, [bagOpen, lines]);
+  }, [
+    lines,
+    shopifySubtotal,
+    currencyCode,
+    checkoutUrl,
+    discountCodes,
+    isShopifyMode,
+    isSyncing,
+    cartError,
+    bagOpen,
+    addToBag,
+    changeQuantity,
+    removeLine,
+    clearCart,
+    applyDiscountCode,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -216,12 +573,51 @@ export function useWishlist() {
 
 function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [remoteResults, setRemoteResults] = useState<StoreProduct[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const navigate = useNavigate();
+  const { isShopifyMode, catalogProducts } = useStorefrontMode();
+  const clientShopifyReady = isShopifyClientConfigured();
+
+  // Live Shopify Storefront search (debounced) when connected
+  useEffect(() => {
+    if (!open || !isShopifyMode || !clientShopifyReady) {
+      setRemoteResults(null);
+      return;
+    }
+
+    const q = searchQuery.trim();
+    if (!q) {
+      setRemoteResults([]);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      fetchSearchProducts(q, { first: 10 })
+        .then((res) => {
+          if (!cancelled) setRemoteResults(res.products);
+        })
+        .catch(() => {
+          if (!cancelled) setRemoteResults(null);
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, searchQuery, isShopifyMode, clientShopifyReady]);
 
   const matchingProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return products.filter((item) => {
+    if (remoteResults !== null) return remoteResults;
+    return catalogProducts.filter((item) => {
       return (
         item.name.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
@@ -230,7 +626,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
         item.badge.toLowerCase().includes(q)
       );
     });
-  }, [searchQuery]);
+  }, [searchQuery, remoteResults, catalogProducts]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -277,7 +673,11 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               aria-label="Clear search"
             >
-              <X className="h-4 w-4" />
+              {searching ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <X className="h-4 w-4" />
+              )}
             </button>
           )}
         </form>
@@ -307,7 +707,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
 
         {/* Search Results Preview */}
         <div className="mt-4 max-h-80 overflow-y-auto space-y-2 pr-1">
-          {searchQuery.trim() && matchingProducts.length === 0 && (
+          {searchQuery.trim() && !searching && matchingProducts.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <p>No jewellery pieces match &ldquo;{searchQuery}&rdquo;</p>
               <p className="text-xs mt-1">
@@ -341,7 +741,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
                 <p className="text-xs text-muted-foreground truncate">{item.material}</p>
               </div>
               <span className="font-medium text-sm text-foreground shrink-0">
-                {formatPrice(item.price)}
+                {formatPrice(item.price, item.currencyCode)}
               </span>
             </Link>
           ))}
@@ -588,7 +988,20 @@ function Footer() {
 // ======================== CART DRAWER ========================
 
 function CartDrawer() {
-  const { lines, subtotal, bagOpen, closeBag, changeQuantity, removeLine } = useCart();
+  const {
+    lines,
+    subtotal,
+    currencyCode,
+    checkoutUrl,
+    isShopifyMode,
+    isSyncing,
+    cartError,
+    bagOpen,
+    closeBag,
+    changeQuantity,
+    removeLine,
+    clearCartError,
+  } = useCart();
   const amountToFreeShipping = Math.max(complimentaryShippingThreshold - subtotal, 0);
 
   return (
@@ -597,13 +1010,29 @@ function CartDrawer() {
         <SheetHeader className="bag-heading">
           <SheetTitle>
             Your bag <span>({lines.reduce((sum, line) => sum + line.quantity, 0)})</span>
+            {isSyncing && <Loader2 className="inline ml-2 h-4 w-4 animate-spin opacity-60" />}
           </SheetTitle>
           <SheetDescription>Thoughtfully chosen, made to be kept.</SheetDescription>
         </SheetHeader>
+
+        {cartError && (
+          <div className="mx-4 mt-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span className="flex-1">{cartError}</span>
+            <button type="button" onClick={clearCartError} aria-label="Dismiss bag error">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {lines.length === 0 ? (
           <div className="bag-empty">
             <ShoppingBag aria-hidden="true" />
-            <p>Your bag is waiting for a little something.</p>
+            <p>
+              {isSyncing
+                ? "Updating your bag..."
+                : "Your bag is waiting for a little something."}
+            </p>
             <Button asChild className="store-button">
               <Link to="/collections/all" onClick={closeBag}>
                 Explore the collection
@@ -614,83 +1043,108 @@ function CartDrawer() {
           <>
             {amountToFreeShipping > 0 ? (
               <p className="shipping-note">
-                You are {formatPrice(amountToFreeShipping)} away from complimentary shipping.
+                You are {formatPrice(amountToFreeShipping, currencyCode)} away from complimentary
+                shipping.
               </p>
             ) : (
               <p className="shipping-note">Your order ships complimentary.</p>
             )}
             <div className="bag-lines">
-              {lines.map((line) => {
-                const key = `${line.product.slug}-${line.size}`;
-                return (
-                  <article className="bag-line" key={key}>
+              {lines.map((line) => (
+                <article className="bag-line" key={line.key}>
+                  <Link
+                    to="/products/$slug"
+                    params={{ slug: line.product.slug }}
+                    onClick={closeBag}
+                    className="bag-line-image"
+                  >
+                    <img src={line.product.image} alt={line.product.name} />
+                  </Link>
+                  <div className="bag-line-content">
                     <Link
                       to="/products/$slug"
                       params={{ slug: line.product.slug }}
                       onClick={closeBag}
-                      className="bag-line-image"
+                      className="bag-line-name"
                     >
-                      <img src={line.product.image} alt={line.product.name} />
+                      {line.product.name}
                     </Link>
-                    <div className="bag-line-content">
-                      <Link
-                        to="/products/$slug"
-                        params={{ slug: line.product.slug }}
-                        onClick={closeBag}
-                        className="bag-line-name"
+                    <span className="bag-line-size">{line.size}</span>
+                    <span className="bag-line-price">
+                      {formatPrice(line.product.price, line.product.currencyCode ?? currencyCode)}
+                    </span>
+                    <div className="bag-line-controls">
+                      <div
+                        className="quantity-control"
+                        aria-label={`Quantity for ${line.product.name}`}
                       >
-                        {line.product.name}
-                      </Link>
-                      <span className="bag-line-size">{line.size}</span>
-                      <span className="bag-line-price">{formatPrice(line.product.price)}</span>
-                      <div className="bag-line-controls">
-                        <div
-                          className="quantity-control"
-                          aria-label={`Quantity for ${line.product.name}`}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => changeQuantity(key, -1)}
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus />
-                          </Button>
-                          <span>{line.quantity}</span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => changeQuantity(key, 1)}
-                            aria-label="Increase quantity"
-                          >
-                            <Plus />
-                          </Button>
-                        </div>
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => removeLine(key)}
-                          aria-label={`Remove ${line.product.name}`}
+                          disabled={isSyncing}
+                          onClick={() => changeQuantity(line.key, -1)}
+                          aria-label="Decrease quantity"
                         >
-                          <Trash2 />
+                          <Minus />
+                        </Button>
+                        <span>{line.quantity}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={isSyncing}
+                          onClick={() => changeQuantity(line.key, 1)}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus />
                         </Button>
                       </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={isSyncing}
+                        onClick={() => removeLine(line.key)}
+                        aria-label={`Remove ${line.product.name}`}
+                      >
+                        <Trash2 />
+                      </Button>
                     </div>
-                  </article>
-                );
-              })}
+                  </div>
+                </article>
+              ))}
             </div>
             <div className="bag-summary">
               <div>
                 <span>Subtotal</span>
-                <strong>{formatPrice(subtotal)}</strong>
+                <strong>{formatPrice(subtotal, currencyCode)}</strong>
               </div>
-              <p>Shipping and taxes calculated at checkout.</p>
-              <Button asChild className="store-button checkout-button" onClick={closeBag}>
-                <Link to="/checkout">
-                  Continue to checkout <ArrowRight className="inline ml-1 h-4 w-4" />
-                </Link>
-              </Button>
+              <p>
+                {isShopifyMode
+                  ? "Taxes, discounts & shipping calculated securely at Shopify checkout."
+                  : "Shipping and taxes calculated at checkout."}
+              </p>
+              {isShopifyMode && checkoutUrl ? (
+                <div className="space-y-2">
+                  <Button asChild className="store-button checkout-button" disabled={isSyncing}>
+                    <a href={checkoutUrl}>
+                      Proceed to Shopify Checkout <ExternalLink className="inline ml-1 h-4 w-4" />
+                    </a>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="w-full text-xs"
+                    onClick={closeBag}
+                  >
+                    <Link to="/checkout">Review bag &amp; apply promo code</Link>
+                  </Button>
+                </div>
+              ) : (
+                <Button asChild className="store-button checkout-button" onClick={closeBag}>
+                  <Link to="/checkout">
+                    Continue to checkout <ArrowRight className="inline ml-1 h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
               <Button variant="link" className="continue-shopping" onClick={closeBag}>
                 Continue shopping
               </Button>
@@ -708,6 +1162,14 @@ export function ProductCard({ product }: { product: StoreProduct }) {
   const { addToBag } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const isFavorite = isWishlisted(product.slug);
+  const inStock = product.inStock !== false;
+  const defaultSize =
+    product.variants?.find((v) => v.availableForSale)?.title &&
+    product.variants.find((v) => v.availableForSale)?.title !== "Default Title"
+      ? (product.variants.find((v) => v.availableForSale)?.title ?? "One size")
+      : product.category === "Rings"
+        ? "Size 6"
+        : "One size";
 
   return (
     <article className="product-card">
@@ -737,7 +1199,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         <div className="product-meta">
           <span>{product.material}</span>
           <span>
-            <i /> In stock
+            <i /> {inStock ? "In stock" : "Sold out"}
           </span>
         </div>
         <h3>
@@ -745,15 +1207,22 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             {product.name}
           </Link>
         </h3>
-        <p className="product-price">{formatPrice(product.price)}</p>
+        <p className="product-price">{formatPrice(product.price, product.currencyCode)}</p>
         <div className="product-fit">
           <span>{product.fit}</span>
         </div>
         <Button
           className="store-button card-add-button"
-          onClick={() => addToBag(product, product.category === "Rings" ? "Size 6" : "One size")}
+          disabled={!inStock}
+          onClick={() =>
+            addToBag(
+              product,
+              defaultSize,
+              product.defaultVariantId ? { variantId: product.defaultVariantId } : undefined,
+            )
+          }
         >
-          <ShoppingBag /> Add to bag
+          <ShoppingBag /> {inStock ? "Add to bag" : "Sold out"}
         </Button>
       </div>
     </article>
