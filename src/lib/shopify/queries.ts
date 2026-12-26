@@ -45,7 +45,6 @@ export const PRODUCT_CARD_FRAGMENT = /* GraphQL */ `
         id
         title
         availableForSale
-        quantityAvailable
         sku
         price {
           amount

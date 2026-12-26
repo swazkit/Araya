@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Feather } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductGrid, StorefrontFrame, useStorefrontMode } from "@/components/storefront";
-import { formatPrice, products as localProducts } from "@/data/storefront";
+import { formatPrice } from "@/data/storefront";
 
 const heroModel = { url: "/images/hero-model.jpg" };
 
@@ -52,39 +52,46 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { catalogProducts } = useStorefrontMode();
-  const displayProducts = catalogProducts.length > 0 ? catalogProducts : localProducts;
+  const displayProducts = catalogProducts;
   const featured = displayProducts.slice(0, 4);
 
-  const heroFeatured =
-    displayProducts.find((item) => item.slug === "solis-wave-ring") ??
-    displayProducts[0] ??
-    localProducts[8];
+  const heroFeatured = displayProducts[0];
 
-  const findCategoryImage = (category: string, fallbackIndex: number) =>
+  const findCategoryImage = (category: string, fallbackImage: string) =>
     displayProducts.find((item) => item.category === category)?.image ??
-    localProducts[fallbackIndex]?.image;
+    displayProducts[0]?.image ??
+    fallbackImage;
 
   const categoryItems = [
-    { name: "Everyday rings", category: "Rings", image: findCategoryImage("Rings", 0) },
+    { name: "Everyday rings", category: "Rings", image: findCategoryImage("Rings", heroModel.url) },
     {
       name: "Pierce-free cuffs",
       category: "Earrings",
       image:
         displayProducts.find((item) => item.slug.includes("cuff") && item.category === "Earrings")
-          ?.image ?? localProducts[4]?.image,
+          ?.image ?? findCategoryImage("Earrings", heroModel.url),
     },
     {
       name: "Necklaces & pendants",
       category: "Necklaces",
-      image: findCategoryImage("Necklaces", 2),
+      image: findCategoryImage("Necklaces", heroModel.url),
     },
-    { name: "Gold & silver hoops", category: "Earrings", image: findCategoryImage("Earrings", 3) },
-    { name: "Sculptural cuffs", category: "Cuffs", image: findCategoryImage("Cuffs", 1) },
+    {
+      name: "Gold & silver hoops",
+      category: "Earrings",
+      image: findCategoryImage("Earrings", heroModel.url),
+    },
+    {
+      name: "Sculptural cuffs",
+      category: "Cuffs",
+      image: findCategoryImage("Cuffs", heroModel.url),
+    },
   ];
 
   const featureCuffImage =
-    displayProducts.find((item) => item.slug.includes("ear-cuff"))?.image ??
-    localProducts[4]?.image;
+    displayProducts.find((item) => item.category === "Earrings")?.image ??
+    displayProducts[0]?.image ??
+    heroModel.url;
 
   return (
     <StorefrontFrame>
